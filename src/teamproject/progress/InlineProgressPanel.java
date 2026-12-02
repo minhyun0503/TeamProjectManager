@@ -29,8 +29,8 @@ public class InlineProgressPanel extends JPanel
     private int teamId;
     private DefaultTableModel taskModel;
     private InlineProgressData data;
-    private JComboBox<InlineProgressData.Person> personBox;
-    private JProgressBar teamBar;
+    private JComboBox<InlineProgressData.Person> personBox; // JComboBox(스윙): 펼쳐서 하나를 고르는 선택 상자
+    private JProgressBar teamBar;   // JProgressBar(스윙): 0~100 값을 막대로 보여 주는 진행률 막대
     private JProgressBar personBar;
     private JButton refreshButton;
     private JLabel notice;

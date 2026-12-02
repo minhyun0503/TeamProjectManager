@@ -22,6 +22,7 @@ public class Main {
     	
     	JPasswordField passwordField = new JPasswordField(); //비밀번호 입력칸 객체 생성
     	 
+    	 // JOptionPane(스윙): 간단한 팝업 창을 띄우는 클래스. 확인/취소 중 누른 버튼 번호를 돌려준다
     	 int result = JOptionPane.showConfirmDialog(
                  null,	
                  passwordField,
@@ -47,7 +48,7 @@ public class Main {
 
               System.out.println("MySQL 연결 성공!");
 
-              new LoginFrame(conn).setVisible(true); // 로그인 창 띄우기
+              new LoginFrame(conn).setVisible(true); // 로그인 창 띄우기 (이후 화면은 스윙이 버튼 이벤트로 이어서 실행)
               
            // 업무 관리 화면 생성
               /*TaskFrame frame = new TaskFrame(conn);

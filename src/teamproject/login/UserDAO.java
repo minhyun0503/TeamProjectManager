@@ -14,6 +14,8 @@ public class UserDAO { // users 표 관련 SQL을 담당하는 클래스
         // ?는 나중에 값이 채워질 빈자리
         String sql = "SELECT name FROM users WHERE login_id = ? AND password = ?"; //SQL인젝션 방지
 
+        // try (자원 선언) { } 은 try-with-resources 문법: 괄호 안에서 만든 객체를 블록이 끝나면 자동으로 close() 해 준다
+        // (try { } finally { pstmt.close(); } 로 직접 닫는 것과 같은 뜻)
         try (PreparedStatement pstmt = conn.prepareStatement(sql)) {
 
             // 첫 번째 ?에 아이디, 두 번째 ?에 비밀번호 채우기
@@ -34,6 +36,7 @@ public class UserDAO { // users 표 관련 SQL을 담당하는 클래스
         }
     }
 
+    // ===== DB·공통 담당 코드 시작 =====
     // 아이디(학번)로 사용자 번호(user_id)를 찾는 메서드. 없으면 0 반환
     // 로그인 성공 후 "누가 로그인했는지"를 LoginUser에 저장할 때 사용한다.
     public static int findUserId(Connection conn, String loginId) throws SQLException {
@@ -51,4 +54,5 @@ public class UserDAO { // users 표 관련 SQL을 담당하는 클래스
             }
         }
     }
+    // ===== DB·공통 담당 코드 끝 =====
 }

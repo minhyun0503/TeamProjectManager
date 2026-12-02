@@ -4,6 +4,9 @@ import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.SQLException;
 
+// JDBC(java.sql): 자바 프로그램이 DB와 대화하는 표준 방법.
+//  - lib 폴더의 mysql-connector-j(MySQL 드라이버)가 실제 MySQL 서버와의 통신을 맡는다.
+//  - Connection 객체 하나를 만들어 프로그램 전체 화면이 같이 쓴다.
 public class DB_connection {//mySQL 연결 담당 클래스
 
     // MySQL 접속 정보

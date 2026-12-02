@@ -3,6 +3,8 @@ package teamproject.collab;
 import java.awt.BorderLayout;
 import java.awt.FlowLayout;
 import java.awt.Font;
+import java.awt.event.ActionEvent;
+import java.awt.event.ActionListener;
 import java.sql.Connection;
 import java.sql.SQLException;
 import java.text.SimpleDateFormat;
@@ -36,6 +38,7 @@ public class MemoPanel extends JPanel {
     private JTextArea memoArea;     // 메모 입력칸
     private JLabel statusLabel;     // 저장 상태 안내
     private JLabel lastEditLabel;   // 마지막 수정자 · 시각
+    // javax.swing.Timer: 정해진 간격마다 actionPerformed()를 불러 주는 스윙 부품 (쓰레드를 직접 만들지 않음)
     private Timer syncTimer;        // 3초마다 sync()를 부르는 타이머
 
     private int myVersion = 0;      // 내가 마지막으로 불러온(저장한) 메모 번호
@@ -81,21 +84,37 @@ public class MemoPanel extends JPanel {
         add(bottomPanel, BorderLayout.SOUTH);
 
         // 글자를 입력하거나 지우면 "수정됨"으로 표시
+        // DocumentListener: 입력칸의 글자가 바뀔 때 자동으로 호출되는 메서드 3개를 가진 인터페이스 (익명 클래스로 구현)
         memoArea.getDocument().addDocumentListener(new DocumentListener() {
             public void insertUpdate(DocumentEvent e) { markChanged(); }
             public void removeUpdate(DocumentEvent e) { markChanged(); }
             public void changedUpdate(DocumentEvent e) { markChanged(); }
         });
 
-        saveButton.addActionListener(e -> sync());
-        reloadButton.addActionListener(e -> reload());
+        // 버튼을 누르면 자바가 actionPerformed()를 자동으로 호출한다 (익명 클래스로 ActionListener 구현)
+        saveButton.addActionListener(new ActionListener() {
+            @Override
+            public void actionPerformed(ActionEvent e) {
+                sync();
+            }
+        });
+        reloadButton.addActionListener(new ActionListener() {
+            @Override
+            public void actionPerformed(ActionEvent e) {
+                reload();
+            }
+        });
 
         // 처음 한 번 불러오고, 3초마다 sync() 실행
         reload();
-        syncTimer = new Timer(SYNC_MILLIS, e -> {
-            // 다른 탭을 보고 있을 때는 DB에 묻지 않는다 (불필요한 접속 줄이기)
-            if (isShowing()) {
-                sync();
+        // Timer도 버튼처럼 ActionListener를 받는다. 3초가 지날 때마다 actionPerformed()가 호출된다.
+        syncTimer = new Timer(SYNC_MILLIS, new ActionListener() {
+            @Override
+            public void actionPerformed(ActionEvent e) {
+                // 다른 탭을 보고 있을 때는 DB에 묻지 않는다 (불필요한 접속 줄이기)
+                if (isShowing()) {
+                    sync();
+                }
             }
         });
         syncTimer.start();
@@ -220,6 +239,7 @@ public class MemoPanel extends JPanel {
     }
 
     // 날짜를 "11-26 14:05:30" 모양 글자로 바꾼다
+    // SimpleDateFormat(java.text): 날짜를 원하는 모양의 글자로 바꿔 주는 자바 클래스 (MM=월, dd=일, HH=시, mm=분, ss=초)
     private String formatTime(Date date) {
         return new SimpleDateFormat("MM-dd HH:mm:ss").format(date);
     }

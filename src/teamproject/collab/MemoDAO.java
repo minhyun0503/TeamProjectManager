@@ -8,9 +8,13 @@ import java.sql.Timestamp;
 import java.sql.Types;
 
 // 팀 공동 메모장(team_memo 표)을 읽고 저장하는 클래스
+//
+// DB 메서드의 공통 모양 (KanbanDAO와 같음)
+//  - try { 실행 } finally { 닫기 } : 오류가 나거나 return을 해도 finally에서 PreparedStatement · ResultSet을 닫는다.
+//  - catch가 없는 이유: throws SQLException으로 오류를 호출한 화면(MemoPanel)으로 넘긴다.
 public class MemoDAO {
 
-    // 메모 한 개의 정보를 담는 상자
+    // 메모 한 개의 정보를 담는 상자 (밖에서는 MemoDAO.MemoInfo 라고 부른다)
     public static class MemoInfo {
         private final String content;       // 메모 내용
         private final int version;          // 저장할 때마다 1씩 올라가는 번호
@@ -39,27 +43,42 @@ public class MemoDAO {
                 + " LEFT JOIN users u ON m.updated_by = u.user_id"
                 + " WHERE m.team_id = ?";
 
-        try (PreparedStatement pstmt = conn.prepareStatement(sql)) {
+        PreparedStatement pstmt = null;
+        ResultSet rs = null;
+        try {
+            pstmt = conn.prepareStatement(sql);
             pstmt.setInt(1, teamId);
 
-            try (ResultSet rs = pstmt.executeQuery()) {
-                if (rs.next()) {
-                    String content = rs.getString("content");
-                    if (content == null) {
-                        content = "";
-                    }
-                    return new MemoInfo(content, rs.getInt("version"),
-                            rs.getString("name"), rs.getTimestamp("updated_at"));
+            rs = pstmt.executeQuery();
+            if (rs.next()) {
+                String content = rs.getString("content");
+                if (content == null) {
+                    content = "";
                 }
+                return new MemoInfo(content, rs.getInt("version"),
+                        rs.getString("name"), rs.getTimestamp("updated_at"));
+            }
+        } finally {
+            if (rs != null) {
+                rs.close();
+            }
+            if (pstmt != null) {
+                pstmt.close();
             }
         }
 
         // 메모가 없으면 빈 메모를 만든다.
         // INSERT IGNORE: 두 사람이 동시에 만들려고 해도 오류 없이 하나만 생긴다.
         String insertSql = "INSERT IGNORE INTO team_memo (team_id, content, version) VALUES (?, '', 0)";
-        try (PreparedStatement pstmt = conn.prepareStatement(insertSql)) {
-            pstmt.setInt(1, teamId);
-            pstmt.executeUpdate();
+        PreparedStatement insertPstmt = null;
+        try {
+            insertPstmt = conn.prepareStatement(insertSql);
+            insertPstmt.setInt(1, teamId);
+            insertPstmt.executeUpdate();
+        } finally {
+            if (insertPstmt != null) {
+                insertPstmt.close();
+            }
         }
         return new MemoInfo("", 0, null, null);
     }
@@ -74,7 +93,9 @@ public class MemoDAO {
                 + " SET content = ?, version = version + 1, updated_by = ?, updated_at = NOW()"
                 + " WHERE team_id = ? AND version = ?";
 
-        try (PreparedStatement pstmt = conn.prepareStatement(sql)) {
+        PreparedStatement pstmt = null;
+        try {
+            pstmt = conn.prepareStatement(sql);
             pstmt.setString(1, content);
             if (userId > 0) {
                 pstmt.setInt(2, userId);
@@ -83,7 +104,11 @@ public class MemoDAO {
             }
             pstmt.setInt(3, teamId);
             pstmt.setInt(4, myVersion);
-            return pstmt.executeUpdate() == 1;
+            return pstmt.executeUpdate() == 1; // executeUpdate(): 바뀐 줄 수를 돌려준다
+        } finally {
+            if (pstmt != null) {
+                pstmt.close();
+            }
         }
     }
 }

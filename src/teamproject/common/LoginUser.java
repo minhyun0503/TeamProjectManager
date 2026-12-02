@@ -6,6 +6,7 @@ package teamproject.common;
 public class LoginUser {
 
     // 현재는 1번 팀으로 고정 (팀 선택 기능은 추후 추가)
+    // static final: 객체 없이 쓰는 상수 (값을 바꿀 수 없음)
     public static final int TEAM_ID = 1;
 
     private static int userId = 0;      // users 표의 user_id (0이면 로그인 전)

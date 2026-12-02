@@ -9,6 +9,11 @@ import java.util.ArrayList;      // [업무 관리 추가] 담당자 목록 저�
 import java.util.List;           // [업무 관리 추가] 담당자 목록 저장
 import javax.swing.table.DefaultTableModel;
 
+// 이 파일에서 자주 나오는 문법
+//  - """ ... """ : 텍스트 블록(Java 15부터). 여러 줄 문자열을 + 없이 그대로 쓰는 방법 (긴 SQL을 보기 좋게 쓰려고 사용)
+//  - try (자원 선언) { } : try-with-resources. 괄호 안에서 만든 PreparedStatement · ResultSet을 블록이 끝나면 자동으로 close()
+//    (try { } finally { 객체.close(); } 로 직접 닫는 것과 같은 뜻)
+//  - public static class : 클래스 안에 만든 작은 클래스(정적 중첩 클래스). 밖에서는 TaskDAO.TaskInfo 처럼 부른다
 public class TaskDAO {//데이터베이스 조회 및 관리 클래스
 
     // 데이터베이스에 저장된 업무 목록 조회 메서드

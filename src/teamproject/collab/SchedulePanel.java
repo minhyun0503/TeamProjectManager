@@ -4,6 +4,8 @@ import java.awt.BorderLayout;
 import java.awt.FlowLayout;
 import java.awt.Font;
 import java.awt.GridLayout;
+import java.awt.event.ActionEvent;
+import java.awt.event.ActionListener;
 import java.sql.Connection;
 import java.sql.SQLException;
 import java.time.LocalDate;
@@ -41,6 +43,8 @@ public class SchedulePanel extends JPanel {
         add(titleLabel, BorderLayout.NORTH);
 
         // 표: 칸을 직접 고칠 수 없게(isCellEditable false) 만든다
+        // DefaultTableModel = 표에 들어갈 데이터, JTable = 그 데이터를 보여주는 표 화면
+        // new DefaultTableModel(...) { ... } : DefaultTableModel을 상속한 익명 클래스로 isCellEditable()만 재정의
         String[] columns = {"번호", "일정명", "시작일", "종료일", "남은 날짜", "메모"};
         tableModel = new DefaultTableModel(columns, 0) {
             @Override
@@ -67,10 +71,31 @@ public class SchedulePanel extends JPanel {
         buttonPanel.add(refreshButton);
         add(buttonPanel, BorderLayout.SOUTH);
 
-        addButton.addActionListener(e -> addSchedule());
-        editButton.addActionListener(e -> editSchedule());
-        deleteButton.addActionListener(e -> deleteSchedule());
-        refreshButton.addActionListener(e -> reload());
+        // 버튼을 누르면 자바가 actionPerformed()를 자동으로 호출한다 (익명 클래스로 ActionListener 구현)
+        addButton.addActionListener(new ActionListener() {
+            @Override
+            public void actionPerformed(ActionEvent e) {
+                addSchedule();
+            }
+        });
+        editButton.addActionListener(new ActionListener() {
+            @Override
+            public void actionPerformed(ActionEvent e) {
+                editSchedule();
+            }
+        });
+        deleteButton.addActionListener(new ActionListener() {
+            @Override
+            public void actionPerformed(ActionEvent e) {
+                deleteSchedule();
+            }
+        });
+        refreshButton.addActionListener(new ActionListener() {
+            @Override
+            public void actionPerformed(ActionEvent e) {
+                reload();
+            }
+        });
 
         reload();
     }
@@ -161,7 +186,7 @@ public class SchedulePanel extends JPanel {
             JOptionPane.showMessageDialog(this, "표에서 일정을 먼저 선택하세요.");
             return 0;
         }
-        return (int) tableModel.getValueAt(row, 0);
+        return (int) tableModel.getValueAt(row, 0); // 표 칸 값은 Object로 나오므로 int로 형변환
     }
 
     // 입력창을 띄워서 값을 받는다. 취소하면 null

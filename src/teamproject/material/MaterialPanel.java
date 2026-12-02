@@ -49,6 +49,8 @@ public class MaterialPanel extends JPanel {
         JButton deleteButton = new JButton("자료 삭제");
         JButton openUrlButton = new JButton("링크 열기");
 
+        // e -> registerMaterial() 는 람다식: "이벤트 e가 오면 registerMaterial()을 실행"하는 ActionListener를 짧게 쓴 문법
+        // (new ActionListener() { public void actionPerformed(ActionEvent e) { registerMaterial(); } } 와 같은 뜻)
         addButton.addActionListener(e -> registerMaterial());
         updateButton.addActionListener(e -> updateMaterial());
         deleteButton.addActionListener(e -> deleteMaterial());
@@ -168,6 +170,7 @@ public class MaterialPanel extends JPanel {
             url = "https://" + url;
         }
 
+        // Desktop(java.awt): 컴퓨터의 기본 프로그램(웹 브라우저 등)을 여는 클래스, URI(java.net): 인터넷 주소를 나타내는 클래스
         try {
             if (Desktop.isDesktopSupported() && Desktop.getDesktop().isSupported(Desktop.Action.BROWSE)) {
                 Desktop.getDesktop().browse(new URI(url));

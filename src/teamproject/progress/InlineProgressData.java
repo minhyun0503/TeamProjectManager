@@ -5,6 +5,7 @@ import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 
 // [이*주 담당 1] 업무 데이터를 보관하고 진행률과 남은 날짜를 계산합니다.
+// LocalDate(java.time): 날짜(년-월-일)를 다루는 자바 클래스. ChronoUnit.DAYS.between(a, b)는 a부터 b까지 며칠인지 셉니다.
 public class InlineProgressData {
 
     // 한 명의 팀원 정보를 담는 작은 클래스입니다.

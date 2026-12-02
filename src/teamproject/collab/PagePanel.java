@@ -3,6 +3,8 @@ package teamproject.collab;
 import java.awt.BorderLayout;
 import java.awt.FlowLayout;
 import java.awt.Font;
+import java.awt.event.ActionEvent;
+import java.awt.event.ActionListener;
 import java.sql.Connection;
 import java.sql.SQLException;
 import java.text.SimpleDateFormat;
@@ -23,6 +25,8 @@ import javax.swing.JTextField;
 import javax.swing.ListSelectionModel;
 import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
+import javax.swing.event.ListSelectionEvent;
+import javax.swing.event.ListSelectionListener;
 import teamproject.common.LoginUser;
 
 // 문서 페이지 화면 (노션처럼 왼쪽 페이지 목록 + 오른쪽 편집 영역)
@@ -98,6 +102,8 @@ public class PagePanel extends JPanel {
         add(splitPane, BorderLayout.CENTER);
 
         // ── 이벤트 연결 ──
+        // DocumentListener: 입력칸의 글자가 바뀔 때 자동으로 호출되는 메서드 3개를 가진 인터페이스 (익명 클래스로 구현)
+        // 객체 하나를 만들어 제목칸과 본문칸에 같이 연결한다
         DocumentListener changeListener = new DocumentListener() {
             public void insertUpdate(DocumentEvent e) { markChanged(); }
             public void removeUpdate(DocumentEvent e) { markChanged(); }
@@ -107,16 +113,36 @@ public class PagePanel extends JPanel {
         contentArea.getDocument().addDocumentListener(changeListener);
 
         // 목록에서 다른 페이지를 고르면 그 페이지를 연다
-        pageList.addListSelectionListener(e -> {
-            // getValueIsAdjusting(): 마우스를 누르고 있는 중간 이벤트는 건너뜀
-            if (!e.getValueIsAdjusting() && !selecting) {
-                openSelectedPage();
+        // (목록 선택이 바뀌면 자바가 valueChanged()를 자동으로 호출한다)
+        pageList.addListSelectionListener(new ListSelectionListener() {
+            @Override
+            public void valueChanged(ListSelectionEvent e) {
+                // getValueIsAdjusting(): 마우스를 누르고 있는 중간 이벤트는 건너뜀
+                if (!e.getValueIsAdjusting() && !selecting) {
+                    openSelectedPage();
+                }
             }
         });
 
-        newButton.addActionListener(e -> newPage());
-        deleteButton.addActionListener(e -> deletePage());
-        saveButton.addActionListener(e -> savePage());
+        // 버튼을 누르면 자바가 actionPerformed()를 자동으로 호출한다 (익명 클래스로 ActionListener 구현)
+        newButton.addActionListener(new ActionListener() {
+            @Override
+            public void actionPerformed(ActionEvent e) {
+                newPage();
+            }
+        });
+        deleteButton.addActionListener(new ActionListener() {
+            @Override
+            public void actionPerformed(ActionEvent e) {
+                deletePage();
+            }
+        });
+        saveButton.addActionListener(new ActionListener() {
+            @Override
+            public void actionPerformed(ActionEvent e) {
+                savePage();
+            }
+        });
 
         setEditorEnabled(false);
         reload();

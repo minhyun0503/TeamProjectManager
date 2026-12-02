@@ -43,9 +43,11 @@ public class TaskFrame extends JFrame { //업무 관리 화면(GUI) 담당 클�
     // 팀 선택 기능이 완성되면 생성자로 전달받도록 바꾼다.
     private int teamId = 1;
 
+    // ===== DB·공통 담당 코드 시작 =====
     // [새로고침 수정] 진행률 패널. 업무 목록을 새로 읽을 때 진행률 · 마감 안내도 함께 갱신한다.
     private InlineProgressPanel progressPanel;
-	
+    // ===== DB·공통 담당 코드 끝 =====
+
     // 업무 관리 화면 생성
     public TaskFrame(Connection conn) throws SQLException{
 
@@ -63,6 +65,7 @@ public class TaskFrame extends JFrame { //업무 관리 화면(GUI) 담당 클�
         		"번호", "업무명", "담당자", "마감일", "상태"
         };
     
+        // new DefaultTableModel(...) { ... } : DefaultTableModel을 상속한 익명 클래스로 isCellEditable()만 재정의
         tableModel = new DefaultTableModel(columns, 0) {//열 이름을 표시하고, 기본 데이터는 0
             @Override
             public boolean isCellEditable(int row, int column) {//사용자가 표의 셀을 직접 수정못하게 하는 코드
@@ -74,7 +77,9 @@ public class TaskFrame extends JFrame { //업무 관리 화면(GUI) 담당 클�
         
         JScrollPane scrollPane = new JScrollPane(taskTable); //taskTable을 스크롤 가능한 영역 안에 추가
         
+        // ===== 로그인·팀원 관리 담당 코드 시작 =====
      // 업무 목록 더블클릭 시 팀원 관리창 열기
+        // MouseAdapter를 상속한 익명 클래스: 필요한 mouseClicked()만 재정의한다
         taskTable.addMouseListener(new java.awt.event.MouseAdapter() {//더블 클릭 시 실행할 동작 등록하는 메서드
             @Override
             public void mouseClicked(java.awt.event.MouseEvent e) {
@@ -85,11 +90,12 @@ public class TaskFrame extends JFrame { //업무 관리 화면(GUI) 담당 클�
                         frame.setVisible(true);
                     } catch (SQLException ex) {
                         ex.printStackTrace();
-                        JOptionPane.showMessageDialog(TaskFrame.this, ex.getMessage());
+                        JOptionPane.showMessageDialog(TaskFrame.this, ex.getMessage()); // TaskFrame.this: 익명 클래스 바깥의 TaskFrame 객체
                     }
                 }
             }
         });
+        // ===== 로그인·팀원 관리 담당 코드 끝 =====
 
         add(scrollPane, BorderLayout.CENTER); //Swing 창 가운데에 스크롤 가능한 표 배치
 
@@ -100,6 +106,7 @@ public class TaskFrame extends JFrame { //업무 관리 화면(GUI) 담당 클�
         JButton completeButton = new JButton("완료 처리");
 
         // 버튼을 누르면 해당 기능 실행
+        // e -> registerTask() 는 람다식: "이벤트 e가 오면 registerTask()를 실행"하는 ActionListener를 짧게 쓴 문법
         addButton.addActionListener(e -> registerTask());
         updateButton.addActionListener(e -> updateTask());
         deleteButton.addActionListener(e -> deleteTask());
@@ -113,26 +120,36 @@ public class TaskFrame extends JFrame { //업무 관리 화면(GUI) 담당 클�
 
         add(buttonPanel, BorderLayout.SOUTH); // 버튼 패널을 화면 아래에 배치
         TaskDAO.loadTasks(conn, tableModel); //taskDAO클래스에서 tableModel(표)에 데이터 채워넣는 단계
+        // ===== 진행률 담당 코드 시작 =====
         progressPanel = InlineProgressPanel.attach(this, conn, tableModel, teamId); // [이*주 추가] 진행률 연결
+        // ===== 진행률 담당 코드 끝 =====
 
+        // ===== DB·공통 담당 코드 시작 =====
         // [열 너비 추가] 표 내용이 바뀔 때마다(조회, 등록, 수정 등) 열 너비를 글자 길이에 맞춘다
+        // 람다식 + 메서드 참조(this::fitColumns): 표 내용이 바뀌면 fitColumns()를 실행하라는 뜻
+        // SwingUtilities.invokeLater(...): 표 갱신이 끝난 뒤 화면 처리 순서에 맞춰 실행하도록 미뤄 둔다
         tableModel.addTableModelListener(e -> SwingUtilities.invokeLater(this::fitColumns));
         fitColumns(); // 처음 화면을 열 때도 한 번 맞춘다
+        // ===== DB·공통 담당 코드 끝 =====
     }
 
+    // ===== DB·공통 담당 코드 시작 =====
     // [새로고침 수정] 업무 목록 + 진행률 + 마감 안내를 한 번에 새로 읽는다.
     // 예전에는 등록 · 수정 · 삭제 후 표만 다시 채워서 "마감 안내" 열이 비고 진행률이 옛날 값으로 남았다.
     // 통합 화면(MainFrame)에서 업무 관리 탭을 열 때도 호출한다.
     public void reload() {
         progressPanel.refresh();
     }
+    // ===== DB·공통 담당 코드 끝 =====
 
     // ================================================================
     // [업무 관리 추가] 업무 등록 · 수정 · 삭제 · 완료 처리
     // ================================================================
 
+    // ===== DB·공통 담당 코드 시작 =====
     // [열 너비 추가] 각 열의 너비를 안에 들어 있는 글자(열 이름 포함) 중 가장 긴 것에 맞춘다.
     // 업무명이나 담당자 이름이 길어도 잘리지 않고, 짧은 열(번호 등)은 좁게 유지된다.
+    // TableCellRenderer(스윙): 표의 칸 하나를 그려 주는 부품. 그려질 크기(getPreferredSize)로 글자 너비를 잰다.
     private void fitColumns() {
 
         for (int col = 0; col < taskTable.getColumnCount(); col++) {
@@ -157,6 +174,7 @@ public class TaskFrame extends JFrame { //업무 관리 화면(GUI) 담당 클�
             column.setPreferredWidth(width + 20);
         }
     }
+    // ===== DB·공통 담당 코드 끝 =====
 
     // 표에서 선택한 업무의 번호(task_id)를 돌려준다. 선택한 행이 없으면 -1
     private int getSelectedTaskId() {
@@ -330,7 +348,7 @@ public class TaskFrame extends JFrame { //업무 관리 화면(GUI) 담당 클�
         JTextField titleField = new JTextField(20);                       // 업무명
         JTextArea descArea = new JTextArea(3, 20);                        // 설명 (여러 줄)
         JComboBox<TaskDAO.Assignee> assigneeBox =                         // 담당자 (이름으로 선택)
-                new JComboBox<>(members.toArray(new TaskDAO.Assignee[0]));
+                new JComboBox<>(members.toArray(new TaskDAO.Assignee[0])); // toArray: List를 배열로 바꿈 (JComboBox가 배열을 받음)
         JTextField dueField = new JTextField(10);                         // 마감일 (예: 2026-12-31)
         JComboBox<String> statusBox = new JComboBox<>(TaskDAO.STATUS_LIST); // 상태
 
@@ -351,6 +369,7 @@ public class TaskFrame extends JFrame { //업무 관리 화면(GUI) 담당 클�
         }
 
         // ----- 입력 항목을 배치할 패널 -----
+        // GridBagLayout(스윙): 칸마다 위치(gridx, gridy)와 늘어나는 비율(weightx)을 정해 배치하는 레이아웃
         JPanel panel = new JPanel(new GridBagLayout());
         GridBagConstraints g = new GridBagConstraints();
         g.insets = new Insets(3, 3, 3, 3);

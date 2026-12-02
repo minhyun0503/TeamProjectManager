@@ -6,6 +6,8 @@ import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Font;
 import java.awt.GridLayout;
+import java.awt.event.ActionEvent;
+import java.awt.event.ActionListener;
 import java.sql.Connection;
 import java.sql.SQLException;
 import java.text.SimpleDateFormat;
@@ -73,15 +75,30 @@ public class BoardPanel extends JPanel {
         infoLabel = new JLabel(" ");
         add(infoLabel, BorderLayout.SOUTH);
 
-        addButton.addActionListener(e -> addPost());
-        refreshButton.addActionListener(e -> reload());
+        // 버튼을 누르면 자바가 actionPerformed()를 자동으로 호출한다 (익명 클래스로 ActionListener 구현)
+        addButton.addActionListener(new ActionListener() {
+            @Override
+            public void actionPerformed(ActionEvent e) {
+                addPost();
+            }
+        });
+        refreshButton.addActionListener(new ActionListener() {
+            @Override
+            public void actionPerformed(ActionEvent e) {
+                reload();
+            }
+        });
 
         reload();
 
         // 5초마다, 이 탭을 보고 있을 때만 바뀐 내용 확인
-        Timer refreshTimer = new Timer(REFRESH_MILLIS, e -> {
-            if (isShowing()) {
-                refreshIfChanged();
+        // javax.swing.Timer: 정해진 간격마다 actionPerformed()를 불러 주는 스윙 부품 (쓰레드를 직접 만들지 않음)
+        Timer refreshTimer = new Timer(REFRESH_MILLIS, new ActionListener() {
+            @Override
+            public void actionPerformed(ActionEvent e) {
+                if (isShowing()) {
+                    refreshIfChanged();
+                }
             }
         });
         refreshTimer.start();
@@ -99,6 +116,7 @@ public class BoardPanel extends JPanel {
             List<BoardDAO.Post> posts = BoardDAO.loadPosts(conn, teamId);
 
             // 글 번호와 좋아요 수를 이어 붙인 글자로 "목록 요약"을 만든다
+            // StringBuilder: 글자를 여러 번 이어 붙일 때 쓰는 클래스 (append로 붙이고 toString()으로 꺼냄)
             StringBuilder snapshot = new StringBuilder();
             for (BoardDAO.Post post : posts) {
                 snapshot.append(post.getPostId()).append(':').append(post.getLikes()).append(',');
@@ -167,14 +185,26 @@ public class BoardPanel extends JPanel {
         JPanel buttons = new JPanel(new FlowLayout(FlowLayout.RIGHT, 3, 0));
         buttons.setOpaque(false);
 
+        // 카드마다 버튼이 따로 생기므로, 익명 클래스 안에서 이 카드의 post를 그대로 쓴다
+        // (post는 매개변수이고 값이 바뀌지 않아서 익명 클래스 안에서 쓸 수 있다)
         JButton likeButton = new JButton("♥ " + post.getLikes());
-        likeButton.addActionListener(e -> likePost(post.getPostId()));
+        likeButton.addActionListener(new ActionListener() {
+            @Override
+            public void actionPerformed(ActionEvent e) {
+                likePost(post.getPostId());
+            }
+        });
         buttons.add(likeButton);
 
         // 내가 쓴 카드에만 삭제 버튼을 보여준다
         if (post.getUserId() == LoginUser.getUserId()) {
             JButton deleteButton = new JButton("떼기");
-            deleteButton.addActionListener(e -> deletePost(post.getPostId()));
+            deleteButton.addActionListener(new ActionListener() {
+                @Override
+                public void actionPerformed(ActionEvent e) {
+                    deletePost(post.getPostId());
+                }
+            });
             buttons.add(deleteButton);
         }
 

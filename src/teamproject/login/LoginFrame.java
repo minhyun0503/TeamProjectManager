@@ -48,6 +48,8 @@ public class LoginFrame extends JFrame { // 로그인 창 (JFrame을 상속)
         add(panel); // 창에 패널 추가
 
         // 버튼을 누르면 doLogin() 실행
+        // e -> doLogin() 은 람다식: "이벤트 e가 오면 doLogin()을 실행"하는 ActionListener를 짧게 쓴 문법
+        // (new ActionListener() { public void actionPerformed(ActionEvent e) { doLogin(); } } 와 같은 뜻)
         loginButton.addActionListener(e -> doLogin());
         // 비밀번호 칸에서 Enter를 눌러도 doLogin() 실행
         pwField.addActionListener(e -> doLogin());
@@ -72,9 +74,11 @@ public class LoginFrame extends JFrame { // 로그인 창 (JFrame을 상속)
             String name = UserDAO.login(conn, loginId, loginPw);
 
             if (name != null) {
+                // ===== DB·공통 담당 코드 시작 =====
                 // 로그인한 사람을 기억해 둔다 (메모장 · 포스트잇 · 문서의 작성자 기록용)
                 int userId = UserDAO.findUserId(conn, loginId);
                 LoginUser.login(userId, name);
+                // ===== DB·공통 담당 코드 끝 =====
 
                 JOptionPane.showMessageDialog(this, name + "님 환영합니다!");
                 new MainFrame(conn).setVisible(true); // 대시보드·업무·팀원·자료 통합 화면 열기

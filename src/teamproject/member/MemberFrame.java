@@ -79,6 +79,8 @@ public class MemberFrame extends JFrame {
         addButton = new JButton("팀원 등록");
 
         // 버튼 클릭 시 등록 기능 실행
+        // e -> registerMember() 는 람다식: "이벤트 e가 오면 registerMember()를 실행"하는 ActionListener를 짧게 쓴 문법
+        // (new ActionListener() { public void actionPerformed(ActionEvent e) { registerMember(); } } 와 같은 뜻)
         addButton.addActionListener(e -> registerMember());
 
         // 표를 화면 가운데에 배치

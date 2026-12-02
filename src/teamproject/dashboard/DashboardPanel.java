@@ -44,6 +44,7 @@ public class DashboardPanel extends JPanel {
         JLabel titleLabel = new JLabel("프로젝트 종합 대시보드 (팀 " + teamId + ")", SwingConstants.LEFT);
         titleLabel.setFont(new Font("맑은 고딕", Font.BOLD, 18));
         refreshButton = new JButton("새로고침");
+        // e -> reload() 는 람다식: "이벤트 e가 오면 reload()를 실행"하는 ActionListener를 짧게 쓴 문법
         refreshButton.addActionListener(e -> reload());
 
         topPanel.add(titleLabel, BorderLayout.WEST);
@@ -122,11 +123,13 @@ public class DashboardPanel extends JPanel {
                 }
             }
 
+            // String.format: %d 자리에 뒤의 숫자를 순서대로 넣어 글자를 만든다
             statusSummaryLabel.setText(String.format("총 업무: %d개  |  완료: %d개  |  오늘 마감: %d개  |  지연 업무: %d개",
                     total, completed, todayCount, lateCount));
 
             // 2. 대시보드 업무 표 데이터 직접 조회 (오류 방지 안전 처리)
             taskSummaryModel.setRowCount(0);
+            // """ ... """ : 텍스트 블록(여러 줄 문자열), 아래 try ( ) 는 try-with-resources(블록이 끝나면 자동 close)
             String taskSql = """
                     SELECT t.title, COALESCE(u.name, '담당자 없음') AS name, t.due_date, t.status
                     FROM tasks t

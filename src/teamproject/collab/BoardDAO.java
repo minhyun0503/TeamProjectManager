@@ -9,12 +9,16 @@ import java.util.ArrayList;
 import java.util.List;
 
 // 포스트잇 보드(board_posts 표)를 다루는 클래스
+//
+// DB 메서드의 공통 모양 (KanbanDAO와 같음)
+//  - try { 실행 } finally { 닫기 } : 오류가 나거나 return을 해도 finally에서 PreparedStatement · ResultSet을 닫는다.
+//  - catch가 없는 이유: throws SQLException으로 오류를 호출한 화면(BoardPanel)으로 넘긴다.
 public class BoardDAO {
 
     // 포스트잇 색 이름 (화면의 선택 목록과 DB 저장값으로 함께 사용)
     public static final String[] COLORS = {"노랑", "분홍", "하늘", "연두"};
 
-    // 포스트잇 한 장의 정보를 담는 상자
+    // 포스트잇 한 장의 정보를 담는 상자 (밖에서는 BoardDAO.Post 라고 부른다)
     public static class Post {
         private final int postId;
         private final int userId;        // 작성자 번호 (본인 글인지 확인용)
@@ -55,20 +59,29 @@ public class BoardDAO {
 
         List<Post> posts = new ArrayList<>();
 
-        try (PreparedStatement pstmt = conn.prepareStatement(sql)) {
+        PreparedStatement pstmt = null;
+        ResultSet rs = null;
+        try {
+            pstmt = conn.prepareStatement(sql);
             pstmt.setInt(1, teamId);
 
-            try (ResultSet rs = pstmt.executeQuery()) {
-                while (rs.next()) {
-                    posts.add(new Post(
-                            rs.getInt("post_id"),
-                            rs.getInt("user_id"),
-                            rs.getString("name"),
-                            rs.getString("content"),
-                            rs.getString("color"),
-                            rs.getInt("likes"),
-                            rs.getTimestamp("created_at")));
-                }
+            rs = pstmt.executeQuery();
+            while (rs.next()) {
+                posts.add(new Post(
+                        rs.getInt("post_id"),
+                        rs.getInt("user_id"),
+                        rs.getString("name"),
+                        rs.getString("content"),
+                        rs.getString("color"),
+                        rs.getInt("likes"),
+                        rs.getTimestamp("created_at")));
+            }
+        } finally {
+            if (rs != null) {
+                rs.close();
+            }
+            if (pstmt != null) {
+                pstmt.close();
             }
         }
         return posts;
@@ -80,12 +93,18 @@ public class BoardDAO {
 
         String sql = "INSERT INTO board_posts (team_id, user_id, content, color) VALUES (?, ?, ?, ?)";
 
-        try (PreparedStatement pstmt = conn.prepareStatement(sql)) {
+        PreparedStatement pstmt = null;
+        try {
+            pstmt = conn.prepareStatement(sql);
             pstmt.setInt(1, teamId);
             pstmt.setInt(2, userId);
             pstmt.setString(3, content);
             pstmt.setString(4, color);
             pstmt.executeUpdate();
+        } finally {
+            if (pstmt != null) {
+                pstmt.close();
+            }
         }
     }
 
@@ -94,9 +113,15 @@ public class BoardDAO {
 
         String sql = "UPDATE board_posts SET likes = likes + 1 WHERE post_id = ?";
 
-        try (PreparedStatement pstmt = conn.prepareStatement(sql)) {
+        PreparedStatement pstmt = null;
+        try {
+            pstmt = conn.prepareStatement(sql);
             pstmt.setInt(1, postId);
             pstmt.executeUpdate();
+        } finally {
+            if (pstmt != null) {
+                pstmt.close();
+            }
         }
     }
 
@@ -105,10 +130,16 @@ public class BoardDAO {
 
         String sql = "DELETE FROM board_posts WHERE post_id = ? AND user_id = ?";
 
-        try (PreparedStatement pstmt = conn.prepareStatement(sql)) {
+        PreparedStatement pstmt = null;
+        try {
+            pstmt = conn.prepareStatement(sql);
             pstmt.setInt(1, postId);
             pstmt.setInt(2, userId);
             return pstmt.executeUpdate() > 0;
+        } finally {
+            if (pstmt != null) {
+                pstmt.close();
+            }
         }
     }
 }

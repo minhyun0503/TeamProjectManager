@@ -12,9 +12,14 @@ import javax.swing.table.DefaultTableModel;
 
 // 팀 일정(schedules 표)을 다루는 클래스
 // schedules 표는 처음 DB 설계 때 만들어 두었고, 이 클래스로 화면과 연결한다.
+//
+// DB 메서드의 공통 모양 (KanbanDAO와 같음)
+//  - try { 실행 } finally { 닫기 } : 오류가 나거나 return을 해도 finally에서 PreparedStatement · ResultSet을 닫는다.
+//  - catch가 없는 이유: throws SQLException으로 오류를 호출한 화면(SchedulePanel)으로 넘긴다.
+// LocalDate(java.time): 날짜(년-월-일)만 다루는 자바 클래스. ChronoUnit.DAYS.between(a, b)는 a부터 b까지 며칠인지 센다.
 public class ScheduleDAO {
 
-    // 일정 하나의 정보를 담는 상자
+    // 일정 하나의 정보를 담는 상자 (밖에서는 ScheduleDAO.ScheduleInfo 라고 부른다)
     public static class ScheduleInfo {
         private final int scheduleId;
         private final String title;
@@ -47,24 +52,33 @@ public class ScheduleDAO {
 
         tableModel.setRowCount(0); // 기존 줄 모두 지우기
 
-        try (PreparedStatement pstmt = conn.prepareStatement(sql)) {
+        PreparedStatement pstmt = null;
+        ResultSet rs = null;
+        try {
+            pstmt = conn.prepareStatement(sql);
             pstmt.setInt(1, teamId);
 
-            try (ResultSet rs = pstmt.executeQuery()) {
-                while (rs.next()) {
-                    LocalDate start = rs.getDate("start_date").toLocalDate();
-                    LocalDate end = rs.getDate("end_date").toLocalDate();
-                    String memo = rs.getString("memo");
+            rs = pstmt.executeQuery();
+            while (rs.next()) {
+                LocalDate start = rs.getDate("start_date").toLocalDate(); // SQL 날짜 → LocalDate
+                LocalDate end = rs.getDate("end_date").toLocalDate();
+                String memo = rs.getString("memo");
 
-                    tableModel.addRow(new Object[]{
-                            rs.getInt("schedule_id"),
-                            rs.getString("title"),
-                            start.toString(),
-                            end.toString(),
-                            dDayText(start, end),
-                            memo == null ? "" : memo
-                    });
-                }
+                tableModel.addRow(new Object[]{
+                        rs.getInt("schedule_id"),
+                        rs.getString("title"),
+                        start.toString(),
+                        end.toString(),
+                        dDayText(start, end),
+                        memo == null ? "" : memo
+                });
+            }
+        } finally {
+            if (rs != null) {
+                rs.close();
+            }
+            if (pstmt != null) {
+                pstmt.close();
             }
         }
     }
@@ -92,19 +106,28 @@ public class ScheduleDAO {
 
         String sql = "SELECT schedule_id, title, start_date, end_date, memo FROM schedules WHERE schedule_id = ?";
 
-        try (PreparedStatement pstmt = conn.prepareStatement(sql)) {
+        PreparedStatement pstmt = null;
+        ResultSet rs = null;
+        try {
+            pstmt = conn.prepareStatement(sql);
             pstmt.setInt(1, scheduleId);
 
-            try (ResultSet rs = pstmt.executeQuery()) {
-                if (rs.next()) {
-                    return new ScheduleInfo(
-                            rs.getInt("schedule_id"),
-                            rs.getString("title"),
-                            rs.getDate("start_date").toLocalDate(),
-                            rs.getDate("end_date").toLocalDate(),
-                            rs.getString("memo"));
-                }
-                return null;
+            rs = pstmt.executeQuery();
+            if (rs.next()) {
+                return new ScheduleInfo(
+                        rs.getInt("schedule_id"),
+                        rs.getString("title"),
+                        rs.getDate("start_date").toLocalDate(),
+                        rs.getDate("end_date").toLocalDate(),
+                        rs.getString("memo"));
+            }
+            return null;
+        } finally {
+            if (rs != null) {
+                rs.close();
+            }
+            if (pstmt != null) {
+                pstmt.close();
             }
         }
     }
@@ -115,13 +138,19 @@ public class ScheduleDAO {
 
         String sql = "INSERT INTO schedules (team_id, title, start_date, end_date, memo) VALUES (?, ?, ?, ?, ?)";
 
-        try (PreparedStatement pstmt = conn.prepareStatement(sql)) {
+        PreparedStatement pstmt = null;
+        try {
+            pstmt = conn.prepareStatement(sql);
             pstmt.setInt(1, teamId);
             pstmt.setString(2, title);
             pstmt.setDate(3, Date.valueOf(start)); // LocalDate → SQL 날짜
             pstmt.setDate(4, Date.valueOf(end));
             pstmt.setString(5, memo);
             pstmt.executeUpdate();
+        } finally {
+            if (pstmt != null) {
+                pstmt.close();
+            }
         }
     }
 
@@ -131,13 +160,19 @@ public class ScheduleDAO {
 
         String sql = "UPDATE schedules SET title = ?, start_date = ?, end_date = ?, memo = ? WHERE schedule_id = ?";
 
-        try (PreparedStatement pstmt = conn.prepareStatement(sql)) {
+        PreparedStatement pstmt = null;
+        try {
+            pstmt = conn.prepareStatement(sql);
             pstmt.setString(1, title);
             pstmt.setDate(2, Date.valueOf(start));
             pstmt.setDate(3, Date.valueOf(end));
             pstmt.setString(4, memo);
             pstmt.setInt(5, scheduleId);
             return pstmt.executeUpdate() > 0;
+        } finally {
+            if (pstmt != null) {
+                pstmt.close();
+            }
         }
     }
 
@@ -146,9 +181,15 @@ public class ScheduleDAO {
 
         String sql = "DELETE FROM schedules WHERE schedule_id = ?";
 
-        try (PreparedStatement pstmt = conn.prepareStatement(sql)) {
+        PreparedStatement pstmt = null;
+        try {
+            pstmt = conn.prepareStatement(sql);
             pstmt.setInt(1, scheduleId);
             return pstmt.executeUpdate() > 0;
+        } finally {
+            if (pstmt != null) {
+                pstmt.close();
+            }
         }
     }
 }

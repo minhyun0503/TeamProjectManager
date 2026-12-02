@@ -8,8 +8,13 @@ import java.util.ArrayList;
 import java.util.List;
 import javax.swing.table.DefaultTableModel;
 
+// 이 파일에서 자주 나오는 문법
+//  - """ ... """ : 텍스트 블록(Java 15부터). 여러 줄 문자열을 + 없이 그대로 쓰는 방법 (긴 SQL을 보기 좋게 쓰려고 사용)
+//  - try (자원 선언) { } : try-with-resources. 괄호 안에서 만든 PreparedStatement · ResultSet을 블록이 끝나면 자동으로 close()
+//    (try { } finally { 객체.close(); } 로 직접 닫는 것과 같은 뜻)
 public class MaterialDAO {
 
+    // 자료 한 개의 정보를 담는 작은 클래스 (밖에서는 MaterialDAO.MaterialInfo 라고 부른다)
     public static class MaterialInfo {
         private final int materialId;
         private final String title;

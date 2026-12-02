@@ -9,6 +9,11 @@
 	// GUI 표 데이터 관리 클래스
 	import javax.swing.table.DefaultTableModel;
 
+	// 이 파일에서 자주 나오는 문법
+	//  - """ ... """ : 텍스트 블록(Java 15부터). 여러 줄 문자열을 + 없이 그대로 쓰는 방법 (긴 SQL을 보기 좋게 쓰려고 사용)
+	//  - try (자원 선언) { } : try-with-resources. 괄호 안에서 만든 PreparedStatement · ResultSet을 블록이 끝나면 자동으로 close()
+	//  - setAutoCommit(false) → commit() / rollback() : 여러 SQL을 하나의 작업(트랜잭션)으로 묶는 JDBC 기능.
+	//    모두 성공하면 commit()으로 저장하고, 하나라도 실패하면 rollback()으로 전부 취소한다
 	public class MemberDAO {// 팀원 데이터 조회 및 관리 클래스
 
 	    // 데이터베이스에서 팀원 목록을 가져와 GUI 표에 표시하는 메서드
