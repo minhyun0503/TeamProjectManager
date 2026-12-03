@@ -22,6 +22,8 @@ import java.awt.BorderLayout; // BorderLayout: 위·아래·좌·우·가운데 
 import java.awt.GridLayout; // GridLayout: 격자(행·열) 배치
 import java.awt.FlowLayout; // FlowLayout: 한 줄로 차례대로 배치
 
+import teamproject.login.MyInfoDialog; // 로그인·팀원 담당 내 정보 창을 쓰려고 가져옴
+
 public class MemberFrame extends JFrame { // JFrame을 상속한 팀원 관리 화면
 	
 	// 현재 데이터베이스 연결 객체
@@ -107,6 +109,13 @@ public class MemberFrame extends JFrame { // JFrame을 상속한 팀원 관리 �
         buttonPanel.add(addButton); // addButton를 buttonPanel에 추가
         buttonPanel.add(updateButton); // updateButton를 buttonPanel에 추가
         buttonPanel.add(deleteButton); // deleteButton를 buttonPanel에 추가
+
+        // ===== 내 정보 · 비밀번호 변경 버튼 (로그인·팀원 담당) =====
+        // 로그인한 본인의 이름·비밀번호를 바꾸는 창을 연다
+        JButton myInfoButton = new JButton("내 정보"); // 내 정보 버튼
+        // 흐름 [내 정보 0] [내 정보] 버튼 → MyInfoDialog.open()
+        myInfoButton.addActionListener(e -> openMyInfo()); // 누르면 openMyInfo() (람다식)
+        buttonPanel.add(myInfoButton); // myInfoButton를 buttonPanel에 추가
 
         // 버튼 패널을 화면 아래에 배치
         add(buttonPanel, BorderLayout.SOUTH); // buttonPanel를 아래쪽에 붙임
@@ -331,6 +340,24 @@ public class MemberFrame extends JFrame { // JFrame을 상속한 팀원 관리 �
 
         } catch (SQLException e) { // DB 오류가 나면 여기로 옴
             JOptionPane.showMessageDialog(this, "삭제 오류: " + e.getMessage()); // 실패 안내
+        }
+    }
+
+    // ===== 내 정보 · 비밀번호 변경 (로그인·팀원 담당) =====
+    // [내 정보] 버튼을 눌렀을 때 실행되는 메서드
+    private void openMyInfo() { // 내 정보 창 열기 메서드
+
+        // 내 정보 창을 띄우고, 이름이 바뀌었으면 true가 돌아온다
+        // 흐름 [내 정보 1] MyInfoDialog.open()으로 이동
+        boolean changed = MyInfoDialog.open(this, conn); // 내 정보 창 열기
+
+        if (changed) { // 정보가 바뀌었으면
+            try { // 오류가 날 수 있는 코드 시작
+                // 팀원 표에 보이는 내 이름도 새 이름으로 바뀌도록 표를 다시 채운다
+                MemberDAO.loadMembers(conn, tableModel, teamId); // 표 다시 채우기
+            } catch (SQLException e) { // DB 오류가 나면 여기로 옴
+                JOptionPane.showMessageDialog(this, "팀원 목록 새로고침 실패: " + e.getMessage()); // 실패 안내
+            }
         }
     }
 }

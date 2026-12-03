@@ -56,4 +56,65 @@ public class UserDAO { // users 표 관련 SQL을 담당하는 클래스
         }
     }
     // ===== DB·공통 담당 코드 끝 =====
+
+    // ===== 내 정보 · 비밀번호 변경 (로그인·팀원 담당) 시작 =====
+
+    // 사용자 번호로 내 정보(아이디, 이름, 학번)를 찾는 메서드
+    // 결과는 글자 3개짜리 배열 {아이디, 이름, 학번}, 없으면 null 반환
+    // 흐름 [내 정보 2] 내 정보 창을 열 때 MyInfoDialog에서 호출
+    public static String[] findMyInfo(Connection conn, int userId) throws SQLException { // 내 정보 조회 메서드
+
+        String sql = "SELECT login_id, name, student_no FROM users WHERE user_id = ?"; // 내 정보 조회 SQL
+
+        try (PreparedStatement pstmt = conn.prepareStatement(sql)) { // SQL 준비 (자동으로 닫힘)
+            pstmt.setInt(1, userId); // 1번째 ?에 사용자 번호 넣기
+
+            try (ResultSet rs = pstmt.executeQuery()) { // SELECT 실행 (자동으로 닫힘)
+                if (rs.next()) { // 결과가 한 줄 있으면
+                    String studentNo = rs.getString("student_no"); // 학번 (비어 있을 수 있음)
+                    if (studentNo == null) { // DB에 학번이 비어 있으면(NULL)
+                        studentNo = ""; // 화면에 "null"이 보이지 않게 빈 글자로 바꿈
+                    }
+                    // new String[] { ... } : 값 3개를 담은 배열을 바로 만드는 문법
+                    return new String[] { rs.getString("login_id"), rs.getString("name"), studentNo }; // 배열로 반환
+                }
+                return null; // 없으면 null 반환
+            }
+        }
+    }
+
+    // 내 정보(이름, 비밀번호)를 수정하는 메서드
+    // - 현재 비밀번호가 맞을 때만 수정된다. (남이 내 자리에서 몰래 바꾸지 못하게)
+    // - newPassword가 null이면 이름만 바꾸고 비밀번호는 그대로 둔다.
+    // - 성공하면 true, 현재 비밀번호가 틀리면 false 반환
+    // 흐름 [내 정보 4] 저장 버튼을 누르면 MyInfoDialog에서 호출
+    public static boolean updateMyInfo(Connection conn, int userId, String currentPassword, // 내 정보 수정 메서드
+            String newName, String newPassword) throws SQLException { // 새 이름, 새 비밀번호 (오류는 화면으로 넘김)
+
+        String sql; // 실행할 SQL을 담을 변수
+        if (newPassword == null) { // 비밀번호는 안 바꾸는 경우
+            // WHERE에 password = ? 를 함께 걸어서 현재 비밀번호가 틀리면 바뀌는 줄이 0개가 된다
+            sql = "UPDATE users SET name = ? WHERE user_id = ? AND password = ?"; // 이름만 바꾸는 SQL
+        } else { // 비밀번호도 바꾸는 경우
+            sql = "UPDATE users SET name = ?, password = ? WHERE user_id = ? AND password = ?"; // 이름과 비밀번호를 바꾸는 SQL
+        }
+
+        try (PreparedStatement pstmt = conn.prepareStatement(sql)) { // SQL 준비 (자동으로 닫힘)
+            if (newPassword == null) { // 이름만 바꾸는 SQL이면 ?가 3개
+                pstmt.setString(1, newName); // 1번째 ?에 새 이름
+                pstmt.setInt(2, userId); // 2번째 ?에 사용자 번호
+                pstmt.setString(3, currentPassword); // 3번째 ?에 현재 비밀번호
+            } else { // 비밀번호도 바꾸는 SQL이면 ?가 4개
+                pstmt.setString(1, newName); // 1번째 ?에 새 이름
+                pstmt.setString(2, newPassword); // 2번째 ?에 새 비밀번호
+                pstmt.setInt(3, userId); // 3번째 ?에 사용자 번호
+                pstmt.setString(4, currentPassword); // 4번째 ?에 현재 비밀번호
+            }
+
+            // executeUpdate(): INSERT·UPDATE·DELETE를 실행하고 "바뀐 줄 수"를 돌려준다
+            int changedRows = pstmt.executeUpdate(); // UPDATE 실행
+            return changedRows == 1; // 1줄 바뀌었으면 성공(true), 0줄이면 현재 비밀번호가 틀린 것(false)
+        }
+    }
+    // ===== 내 정보 · 비밀번호 변경 (로그인·팀원 담당) 끝 =====
 }
