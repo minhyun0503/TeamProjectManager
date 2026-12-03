@@ -211,11 +211,15 @@ public class MemoPanel extends JPanel { // JPanel을 상속한 팀 메모장 화
                 myVersion++; // 번호 +1
                 changed = false; // 수정 표시 지우기
                 statusLabel.setText("내 내용으로 저장했습니다"); // 상태 글자
+            } else { // 그 사이 팀원이 또 저장해서 다시 실패했으면
+                statusLabel.setText("다시 충돌했습니다. 잠시 후 다시 시도합니다"); // 재충돌 안내 (내 글은 그대로)
             }
-        } else {
+        } else if (choice == 1) { // 1번(팀원 내용 불러오기)을 골랐을 때만
             // 팀원 내용을 보여준다 (내가 쓴 글은 사라짐)
             showMemo(latest); // 팀원 내용 보여 주기
             statusLabel.setText("팀원 내용을 불러왔습니다"); // 상태 글자
+        } else { // X로 창을 닫았으면(choice가 -1)
+            statusLabel.setText("선택을 취소했습니다 (내 글은 그대로)"); // 아무것도 바꾸지 않고 안내만
         }
 
         syncTimer.start(); // 타이머 다시 시작

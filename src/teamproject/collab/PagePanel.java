@@ -289,7 +289,11 @@ public class PagePanel extends JPanel { // JPanel을 상속한 문서 화면
         }
 
         try { // 오류가 날 수 있는 코드 시작
-            PageDAO.updatePage(conn, currentPageId, title, contentArea.getText(), LoginUser.getUserId()); // DB에 저장 (수정자는 로그인한 사람)
+            boolean updated = PageDAO.updatePage(conn, currentPageId, title, contentArea.getText(), LoginUser.getUserId()); // DB에 저장 (수정자는 로그인한 사람), 성공 여부 받기
+            if (!updated) { // 고친 줄이 없으면(이미 삭제된 페이지)
+                JOptionPane.showMessageDialog(this, "다른 팀원이 삭제한 페이지라 저장하지 못했습니다"); // 저장 실패 안내
+                return; // 쓴 글과 수정 표시는 그대로 두고 끝냄
+            }
             changed = false; // 수정 표시 지우기
             reload(); // 제목이 바뀌었을 수 있으니 목록도 새로
             PageDAO.PageInfo page = PageDAO.findPage(conn, currentPageId); // 다시 읽기

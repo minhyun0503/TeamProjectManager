@@ -152,8 +152,11 @@ public class SchedulePanel extends JPanel { // JPanel을 상속한 일정 화면
                 return; // 끝냄
             }
 
-            ScheduleDAO.updateSchedule(conn, scheduleId, input.getTitle(), // DB에 수정 저장
+            boolean updated = ScheduleDAO.updateSchedule(conn, scheduleId, input.getTitle(), // DB에 수정 저장, 성공 여부 받기
                     input.getStartDate(), input.getEndDate(), input.getMemo()); // 시작일·종료일·메모
+            if (!updated) { // 고친 줄이 없으면(그 사이 삭제됨)
+                JOptionPane.showMessageDialog(this, "이미 삭제된 일정입니다."); // 삭제 안내
+            }
             reload(); // 표 다시 채우기
         } catch (SQLException e) { // DB 오류가 나면 여기로 옴
             JOptionPane.showMessageDialog(this, "수정 실패: " + e.getMessage()); // 실패 안내

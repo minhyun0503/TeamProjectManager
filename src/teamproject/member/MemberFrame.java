@@ -55,7 +55,7 @@ public class MemberFrame extends JFrame { // JFrame을 상속한 팀원 관리 �
         setSize(800, 500); // 창 크기 800x500
 
         // 창 닫을 때 프로그램 종료
-        setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE); // X를 누르면 프로그램 종료
+        setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE); // X를 누르면 이 창만 닫힘
 
         // 화면 중앙에 창 배치
         setLocationRelativeTo(null); // 창을 화면 가운데에 배치
@@ -71,6 +71,7 @@ public class MemberFrame extends JFrame { // JFrame을 상속한 팀원 관리 �
 
         // 표 화면 생성
         memberTable = new JTable(tableModel); // 표 화면 생성
+        memberTable.setDefaultEditor(Object.class, null); // 표 칸을 직접 고치지 못하게 편집기 제거
 
         // 표에 스크롤 기능 추가
         JScrollPane scrollPane = new JScrollPane(memberTable); // 표를 스크롤 영역에 넣음
