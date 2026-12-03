@@ -67,8 +67,10 @@ public class PagePanel extends JPanel { // JPanel을 상속한 문서 화면
         JPanel leftButtons = new JPanel(new FlowLayout(FlowLayout.LEFT)); // 왼쪽 아래 버튼 패널
         JButton newButton = new JButton("+ 새 페이지"); // 새 페이지 버튼
         JButton deleteButton = new JButton("삭제"); // 삭제 버튼
+        JButton refreshButton = new JButton("새로고침"); // 새로고침 버튼
         leftButtons.add(newButton); // newButton를 leftButtons에 추가
         leftButtons.add(deleteButton); // deleteButton를 leftButtons에 추가
+        leftButtons.add(refreshButton); // refreshButton를 leftButtons에 추가
 
         JPanel leftPanel = new JPanel(new BorderLayout(5, 5)); // 왼쪽 전체 패널
         leftPanel.add(new JLabel("페이지 목록"), BorderLayout.NORTH); // 위쪽 '페이지 목록' 글자
@@ -136,6 +138,12 @@ public class PagePanel extends JPanel { // JPanel을 상속한 문서 화면
             @Override
             public void actionPerformed(ActionEvent e) { // 누르면 자동 호출
                 deletePage(); // 페이지 삭제
+            }
+        });
+        refreshButton.addActionListener(new ActionListener() { // 새로고침 버튼 리스너
+            @Override
+            public void actionPerformed(ActionEvent e) { // 누르면 자동 호출
+                reload(); // 목록 다시 읽기 (고치는 중인 글은 그대로 두고, 아니면 본문도 최신으로)
             }
         });
         saveButton.addActionListener(new ActionListener() { // 저장 버튼 리스너
