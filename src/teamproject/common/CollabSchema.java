@@ -60,6 +60,7 @@ public class CollabSchema {
         Statement stmt = null;
         try {
             stmt = conn.createStatement();
+            // 흐름 [시작 13] 표 3개를 CREATE TABLE IF NOT EXISTS로 만듦 → 다시 MainFrame
             for (String sql : sqlList) {
                 stmt.executeUpdate(sql);
             }

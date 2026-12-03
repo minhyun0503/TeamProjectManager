@@ -79,6 +79,7 @@ public class BoardPanel extends JPanel {
         addButton.addActionListener(new ActionListener() {
             @Override
             public void actionPerformed(ActionEvent e) {
+                // 흐름 [보드 1] [포스트잇 붙이기] 버튼 → addPost()
                 addPost();
             }
         });
@@ -93,6 +94,7 @@ public class BoardPanel extends JPanel {
 
         // 5초마다, 이 탭을 보고 있을 때만 바뀐 내용 확인
         // javax.swing.Timer: 정해진 간격마다 actionPerformed()를 불러 주는 스윙 부품 (쓰레드를 직접 만들지 않음)
+        // 흐름 [보드 3] 5초마다 refreshIfChanged()
         Timer refreshTimer = new Timer(REFRESH_MILLIS, new ActionListener() {
             @Override
             public void actionPerformed(ActionEvent e) {
@@ -111,6 +113,7 @@ public class BoardPanel extends JPanel {
     }
 
     // DB 목록이 마지막으로 그린 것과 다를 때만 다시 그린다 (스크롤이 자꾸 튀지 않게)
+    // 흐름 [보드 4] 목록 읽기 → 요약 글자 비교 → 바뀌었으면 drawCards()
     private void refreshIfChanged() {
         try {
             List<BoardDAO.Post> posts = BoardDAO.loadPosts(conn, teamId);
@@ -154,6 +157,7 @@ public class BoardPanel extends JPanel {
     }
 
     // 포스트잇 한 장(카드)을 만든다
+    // 흐름 [보드 5] drawCards()가 글마다 makeCard()로 카드 JPanel을 만듦
     private JPanel makeCard(BoardDAO.Post post) {
         Color background = colorOf(post.getColor());
 
@@ -262,6 +266,7 @@ public class BoardPanel extends JPanel {
         }
 
         try {
+            // 흐름 [보드 2] DB에 INSERT → BoardDAO.insertPost(), 그다음 reload()
             BoardDAO.insertPost(conn, teamId, LoginUser.getUserId(),
                     content, (String) colorBox.getSelectedItem());
             reload();

@@ -81,6 +81,7 @@ public class MemberFrame extends JFrame {
         // 버튼 클릭 시 등록 기능 실행
         // e -> registerMember() 는 람다식: "이벤트 e가 오면 registerMember()를 실행"하는 ActionListener를 짧게 쓴 문법
         // (new ActionListener() { public void actionPerformed(ActionEvent e) { registerMember(); } } 와 같은 뜻)
+        // 흐름 [팀원 1] [팀원 등록] 버튼 → registerMember()
         addButton.addActionListener(e -> registerMember());
 
         // 표를 화면 가운데에 배치
@@ -143,6 +144,7 @@ public class MemberFrame extends JFrame {
         panel.add(roleBox);
 
         // 팀원 정보 입력창 표시
+        // 흐름 [팀원 2] 입력창을 띄우고 값을 확인
         int result = JOptionPane.showConfirmDialog(
                 this,
                 panel,
@@ -172,6 +174,7 @@ public class MemberFrame extends JFrame {
         try {
 
             // DAO를 호출하여 DB에 팀원 등록
+            // 흐름 [팀원 3] DB 등록 → MemberDAO.insertMember()로 이동
             MemberDAO.insertMember(
                     conn, teamId, loginId,
                     password, name, role
@@ -181,6 +184,7 @@ public class MemberFrame extends JFrame {
             JOptionPane.showMessageDialog(this, "팀원 등록 성공!");
 
             // 팀원 목록 새로고침
+            // 흐름 [팀원 5] 표 다시 채우기 → MemberDAO.loadMembers()
             MemberDAO.loadMembers(conn, tableModel, teamId);
 
         } catch (SQLException e) {

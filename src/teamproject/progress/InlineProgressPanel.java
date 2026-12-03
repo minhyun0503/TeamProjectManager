@@ -107,6 +107,7 @@ public class InlineProgressPanel extends JPanel
     public void refresh() {
         try {
             // 기존 업무 조회 함수를 그대로 사용합니다.
+            // 흐름 [업무 9] 업무 표를 DB에서 다시 채우고 → reload()로 진행률 계산
             TaskDAO.loadTasks(conn, taskModel);
             reload();
         } catch (SQLException ex) {
@@ -125,6 +126,7 @@ public class InlineProgressPanel extends JPanel
             if (selected != null) {
                 selectedId = selected.getUserId();
             }
+            // 흐름 [업무 10] 팀원·업무를 DB에서 읽음 → InlineProgressDAO.load()로 이동
             data = InlineProgressDAO.load(conn, teamId);
             personBox.removeAllItems();
             for (int i = 0; i < data.getPeople().size(); i++) {
@@ -134,6 +136,7 @@ public class InlineProgressPanel extends JPanel
                     personBox.setSelectedItem(person);
                 }
             }
+            // 흐름 [업무 12] 마감 안내 열을 채우고, 다음 줄 showProgress()로 막대를 그림
             showDeadlines();
             showProgress();
         } catch (SQLException ex) {

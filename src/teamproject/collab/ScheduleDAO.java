@@ -69,6 +69,7 @@ public class ScheduleDAO {
                         rs.getString("title"),
                         start.toString(),
                         end.toString(),
+                        // 흐름 [일정 5] 줄마다 dDayText()로 D-day 글자 계산
                         dDayText(start, end),
                         memo == null ? "" : memo
                 });

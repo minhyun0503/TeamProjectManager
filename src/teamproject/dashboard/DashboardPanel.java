@@ -101,6 +101,7 @@ public class DashboardPanel extends JPanel {
     public void reload() {
         try {
             // 1. 진행률 및 마감/지연 업무 계산 (InlineProgressDAO 활용)
+            // 흐름 [대시보드 2] 진행률 데이터 → InlineProgressDAO.load(), getPercent(0)
             InlineProgressData progressData = InlineProgressDAO.load(conn, teamId);
             int percent = progressData.getPercent(0);
             int completed = progressData.getCompletedCount(0);
@@ -128,6 +129,7 @@ public class DashboardPanel extends JPanel {
                     total, completed, todayCount, lateCount));
 
             // 2. 대시보드 업무 표 데이터 직접 조회 (오류 방지 안전 처리)
+            // 흐름 [대시보드 3] 업무 표는 SQL을 직접 실행해 채움
             taskSummaryModel.setRowCount(0);
             // """ ... """ : 텍스트 블록(여러 줄 문자열), 아래 try ( ) 는 try-with-resources(블록이 끝나면 자동 close)
             String taskSql = """
@@ -158,6 +160,7 @@ public class DashboardPanel extends JPanel {
 
             // 3. 최근 자료 목록 세팅 (MaterialDAO 활용)
             materialSummaryModel.setRowCount(0);
+            // 흐름 [대시보드 4] 최근 자료 5개 → MaterialDAO.getRecentMaterials()
             List<MaterialDAO.MaterialInfo> materials = MaterialDAO.getRecentMaterials(conn, teamId, 5);
             for (MaterialDAO.MaterialInfo m : materials) {
                 materialSummaryModel.addRow(new Object[]{m.getTitle(), m.getUrl(), m.getCreatedAt()});

@@ -37,6 +37,7 @@ public class MainFrame extends JFrame {
 
         // 협업 기능(메모장 · 포스트잇 · 문서)용 표가 없으면 만든다
         try {
+            // 흐름 [시작 12] 협업용 표 준비 → CollabSchema.prepare()로 이동
             CollabSchema.prepare(conn);
         } catch (SQLException e) {
             JOptionPane.showMessageDialog(this,
@@ -44,6 +45,7 @@ public class MainFrame extends JFrame {
                     "DB 준비 오류", JOptionPane.WARNING_MESSAGE);
         }
 
+        // 흐름 [시작 14] 탭 9개를 만들어 붙임. 화면 객체마다 생성자에서 DB를 처음 읽음
         JTabbedPane tabbedPane = new JTabbedPane();
 
         // ── 프로젝트 현황 ──
@@ -92,12 +94,14 @@ public class MainFrame extends JFrame {
         // 탭을 바꿀 때마다 그 화면을 최신 내용으로 다시 읽는다
         // (탭 번호 대신 화면 객체로 비교해서, 탭 순서를 바꿔도 안전하다)
         // ChangeListener: 선택된 탭이 바뀌면 자바가 stateChanged()를 자동으로 호출한다 (익명 클래스로 구현)
+        // 흐름 [시작 15] 이후 탭을 바꿀 때마다 stateChanged() → 그 화면의 reload() 실행
         tabbedPane.addChangeListener(new ChangeListener() {
             @Override
             public void stateChanged(ChangeEvent e) {
                 Component selected = tabbedPane.getSelectedComponent();
 
                 if (selected == dashboardPanel) {
+                    // 흐름 [대시보드 1] 대시보드 탭을 고르면 DashboardPanel.reload()로 이동
                     dashboardPanel.reload();
                 } else if (taskTab != null && selected == taskTab.getContentPane()) {
                     // [새로고침 수정] 칸반 보드에서 상태를 바꾸고 와도 업무 표 · 진행률이 최신으로 보이게

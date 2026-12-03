@@ -128,6 +128,7 @@ public class PagePanel extends JPanel {
         newButton.addActionListener(new ActionListener() {
             @Override
             public void actionPerformed(ActionEvent e) {
+                // 흐름 [문서 1] [+ 새 페이지] 버튼 → newPage()
                 newPage();
             }
         });
@@ -140,6 +141,7 @@ public class PagePanel extends JPanel {
         saveButton.addActionListener(new ActionListener() {
             @Override
             public void actionPerformed(ActionEvent e) {
+                // 흐름 [문서 4] [저장] 버튼 → savePage() → PageDAO.updatePage()
                 savePage();
             }
         });
@@ -193,6 +195,7 @@ public class PagePanel extends JPanel {
     }
 
     // 페이지 번호로 열어서 오른쪽에 보여준다
+    // 흐름 [문서 3] PageDAO.findPage()로 읽어 제목·본문을 채움
     private void openPage(int pageId) {
         try {
             PageDAO.PageInfo page = PageDAO.findPage(conn, pageId);
@@ -257,6 +260,7 @@ public class PagePanel extends JPanel {
         String title = choice.equals("빈 페이지") ? "제목 없음" : choice + " (" + LocalDate.now() + ")";
 
         try {
+            // 흐름 [문서 2] DB에 INSERT하고 새 번호를 돌려받음 → PageDAO.insertPage(), 그다음 openPage()
             int newId = PageDAO.insertPage(conn, teamId, title, templateText(choice), LoginUser.getUserId());
             currentPageId = newId;
             reload();

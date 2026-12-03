@@ -108,6 +108,7 @@ public class MemoPanel extends JPanel {
         // 처음 한 번 불러오고, 3초마다 sync() 실행
         reload();
         // Timer도 버튼처럼 ActionListener를 받는다. 3초가 지날 때마다 actionPerformed()가 호출된다.
+        // 흐름 [메모 1] 3초마다 actionPerformed() → sync()
         syncTimer = new Timer(SYNC_MILLIS, new ActionListener() {
             @Override
             public void actionPerformed(ActionEvent e) {
@@ -147,6 +148,7 @@ public class MemoPanel extends JPanel {
     }
 
     // 3초마다 실행: 저장하거나, 다른 사람이 바꾼 내용을 불러온다
+    // 흐름 [메모 2] 고친 게 있으면 saveMyMemo(), 없으면 checkOtherChanges()
     private void sync() {
         try {
             if (changed) {
@@ -162,6 +164,7 @@ public class MemoPanel extends JPanel {
     // 내 메모 저장
     private void saveMyMemo() throws SQLException {
         String text = memoArea.getText();
+        // 흐름 [메모 3] 내 version 번호를 같이 보내 저장 → MemoDAO.saveMemo()
         boolean saved = MemoDAO.saveMemo(conn, teamId, text, myVersion, LoginUser.getUserId());
 
         if (saved) {
@@ -176,6 +179,7 @@ public class MemoPanel extends JPanel {
     }
 
     // 다른 팀원이 저장한 새 내용이 있는지 확인
+    // 흐름 [메모 6] DB 메모를 읽어 번호가 다르면 showMemo()로 화면 갱신
     private void checkOtherChanges() throws SQLException {
         MemoDAO.MemoInfo memo = MemoDAO.loadMemo(conn, teamId);
 
@@ -186,6 +190,7 @@ public class MemoPanel extends JPanel {
     }
 
     // 저장이 겹쳤을 때: 어떤 내용을 남길지 사용자에게 묻는다
+    // 흐름 [메모 5] 저장이 겹치면 어느 내용을 남길지 물어봄
     private void handleConflict(String myText) throws SQLException {
         syncTimer.stop(); // 물어보는 동안 타이머가 또 실행되지 않게 잠시 멈춤
 

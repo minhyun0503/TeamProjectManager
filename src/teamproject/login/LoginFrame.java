@@ -22,6 +22,7 @@ public class LoginFrame extends JFrame { // 로그인 창 (JFrame을 상속)
     private JTextField idField;       // 아이디(학번) 입력칸
     private JPasswordField pwField;   // 비밀번호 입력칸 (입력 글자가 가려짐)
 
+    // 흐름 [시작 6] 로그인 창을 만들고 버튼·Enter에 doLogin()을 연결
     public LoginFrame(Connection conn) {
         this.conn = conn; // 전달받은 연결을 이 클래스의 필드에 저장
 
@@ -56,6 +57,7 @@ public class LoginFrame extends JFrame { // 로그인 창 (JFrame을 상속)
     }
 
     // 로그인 처리: 입력값 확인 → DB 조회 → 결과에 따라 화면 이동
+    // 흐름 [시작 7] 로그인 버튼이나 Enter를 누르면 여기가 실행됨
     private void doLogin() {
         String loginId = idField.getText().trim(); // 앞뒤 공백 제거
 
@@ -71,16 +73,19 @@ public class LoginFrame extends JFrame { // 로그인 창 (JFrame을 상속)
 
         try {
             // UserDAO.login: 맞으면 이름, 틀리면 null
+            // 흐름 [시작 8] 아이디·비밀번호 확인 → UserDAO.login()으로 이동
             String name = UserDAO.login(conn, loginId, loginPw);
 
             if (name != null) {
                 // ===== DB·공통 담당 코드 시작 =====
                 // 로그인한 사람을 기억해 둔다 (메모장 · 포스트잇 · 문서의 작성자 기록용)
+                // 흐름 [시작 10] 로그인한 사람 번호를 찾아 LoginUser에 저장
                 int userId = UserDAO.findUserId(conn, loginId);
                 LoginUser.login(userId, name);
                 // ===== DB·공통 담당 코드 끝 =====
 
                 JOptionPane.showMessageDialog(this, name + "님 환영합니다!");
+                // 흐름 [시작 11] 통합 화면 생성 → MainFrame 생성자로 이동
                 new MainFrame(conn).setVisible(true); // 대시보드·업무·팀원·자료 통합 화면 열기
                 dispose();                            // 로그인 창 닫기
             } else {

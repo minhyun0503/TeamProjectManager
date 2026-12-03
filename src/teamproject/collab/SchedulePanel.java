@@ -75,6 +75,7 @@ public class SchedulePanel extends JPanel {
         addButton.addActionListener(new ActionListener() {
             @Override
             public void actionPerformed(ActionEvent e) {
+                // 흐름 [일정 1] [일정 등록] 버튼 → addSchedule()
                 addSchedule();
             }
         });
@@ -103,6 +104,7 @@ public class SchedulePanel extends JPanel {
     // 표 다시 채우기 (탭을 열 때 MainFrame에서도 호출)
     public void reload() {
         try {
+            // 흐름 [일정 4] 표 다시 채우기 → ScheduleDAO.loadSchedules()
             ScheduleDAO.loadSchedules(conn, tableModel, teamId);
         } catch (SQLException e) {
             JOptionPane.showMessageDialog(this, "일정 불러오기 실패: " + e.getMessage());
@@ -113,6 +115,7 @@ public class SchedulePanel extends JPanel {
     private void addSchedule() {
         // 기본값: 오늘 하루짜리 일정
         LocalDate today = LocalDate.now();
+        // 흐름 [일정 2] 입력창 → showDialog() (while로 검사)
         ScheduleDAO.ScheduleInfo input = showDialog("일정 등록",
                 new ScheduleDAO.ScheduleInfo(0, "", today, today, ""));
         if (input == null) {
@@ -120,6 +123,7 @@ public class SchedulePanel extends JPanel {
         }
 
         try {
+            // 흐름 [일정 3] DB에 INSERT → ScheduleDAO.insertSchedule(), 그다음 reload()
             ScheduleDAO.insertSchedule(conn, teamId, input.getTitle(),
                     input.getStartDate(), input.getEndDate(), input.getMemo());
             reload();

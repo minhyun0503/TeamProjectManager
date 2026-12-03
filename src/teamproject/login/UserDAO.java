@@ -16,6 +16,7 @@ public class UserDAO { // users 표 관련 SQL을 담당하는 클래스
 
         // try (자원 선언) { } 은 try-with-resources 문법: 괄호 안에서 만든 객체를 블록이 끝나면 자동으로 close() 해 준다
         // (try { } finally { pstmt.close(); } 로 직접 닫는 것과 같은 뜻)
+        // 흐름 [시작 9] SELECT를 실행해 맞으면 이름, 틀리면 null → 다시 LoginFrame.doLogin()
         try (PreparedStatement pstmt = conn.prepareStatement(sql)) {
 
             // 첫 번째 ?에 아이디, 두 번째 ?에 비밀번호 채우기

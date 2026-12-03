@@ -115,6 +115,7 @@ public class KanbanPanel extends JPanel {
         nextButton.addActionListener(new ActionListener() {
             @Override
             public void actionPerformed(ActionEvent e) {
+                // 흐름 [칸반 4] [다음 단계 →] 버튼 → moveSelected(1)
                 moveSelected(1);  // 오른쪽 칸으로
             }
         });
@@ -125,12 +126,14 @@ public class KanbanPanel extends JPanel {
             }
         });
 
+        // 흐름 [칸반 1] 화면을 만들면 reload()로 카드를 채움
         reload();
     }
 
     // 업무를 다시 읽어서 상태에 맞는 칸에 넣는다 (탭을 열 때 MainFrame에서도 호출)
     public void reload() {
         try {
+            // 흐름 [칸반 2] DB에서 카드 읽기 → KanbanDAO.loadCards(). 그다음 상태별 칸에 나눠 담음
             List<KanbanDAO.Card> cards = KanbanDAO.loadCards(conn, teamId);
 
             for (int i = 0; i < 3; i++) {
@@ -177,6 +180,7 @@ public class KanbanPanel extends JPanel {
             }
 
             try {
+                // 흐름 [칸반 5] DB의 상태를 바꿈 → TaskDAO.updateTaskStatus(), 그다음 reload()로 다시 그림
                 TaskDAO.updateTaskStatus(conn, card.getTaskId(), TaskDAO.STATUS_LIST[target]);
                 reload();
                 selectCard(target, card.getTaskId()); // 옮긴 카드를 계속 선택해 둔다

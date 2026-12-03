@@ -10,6 +10,7 @@ import java.time.LocalDate;
 // [이*주 담당 2] 기존 DB에서 데이터를 읽습니다. DB 내용을 바꾸지는 않습니다.
 public class InlineProgressDAO {
 
+    // 흐름 [업무 11] 팀원 목록, 업무 목록을 읽어 InlineProgressData에 담아 돌려줌
     public static InlineProgressData load(Connection conn, int teamId) throws SQLException {
         InlineProgressData data = new InlineProgressData();
 

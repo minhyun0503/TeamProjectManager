@@ -107,6 +107,7 @@ public class TaskFrame extends JFrame { //업무 관리 화면(GUI) 담당 클�
 
         // 버튼을 누르면 해당 기능 실행
         // e -> registerTask() 는 람다식: "이벤트 e가 오면 registerTask()를 실행"하는 ActionListener를 짧게 쓴 문법
+        // 흐름 [업무 1] [업무 등록] 버튼 → registerTask() 실행
         addButton.addActionListener(e -> registerTask());
         updateButton.addActionListener(e -> updateTask());
         deleteButton.addActionListener(e -> deleteTask());
@@ -119,6 +120,7 @@ public class TaskFrame extends JFrame { //업무 관리 화면(GUI) 담당 클�
         buttonPanel.add(completeButton);
 
         add(buttonPanel, BorderLayout.SOUTH); // 버튼 패널을 화면 아래에 배치
+        // 흐름 [업무 0] 화면을 만들 때 업무 목록을 처음 채움 → TaskDAO.loadTasks()
         TaskDAO.loadTasks(conn, tableModel); //taskDAO클래스에서 tableModel(표)에 데이터 채워넣는 단계
         // ===== 진행률 담당 코드 시작 =====
         progressPanel = InlineProgressPanel.attach(this, conn, tableModel, teamId); // [이*주 추가] 진행률 연결
@@ -138,6 +140,7 @@ public class TaskFrame extends JFrame { //업무 관리 화면(GUI) 담당 클�
     // 예전에는 등록 · 수정 · 삭제 후 표만 다시 채워서 "마감 안내" 열이 비고 진행률이 옛날 값으로 남았다.
     // 통합 화면(MainFrame)에서 업무 관리 탭을 열 때도 호출한다.
     public void reload() {
+        // 흐름 [업무 8] 진행률 패널의 refresh()로 이동
         progressPanel.refresh();
     }
     // ===== DB·공통 담당 코드 끝 =====
@@ -195,6 +198,7 @@ public class TaskFrame extends JFrame { //업무 관리 화면(GUI) 담당 클�
 
         try {
             // 빈 입력창을 띄워서 새 업무 정보를 입력받는다 (취소하면 null)
+            // 흐름 [업무 2] 입력창 띄우기 → showTaskInputDialog()로 이동
             TaskDAO.TaskInfo input = showTaskInputDialog("업무 등록", null);
 
             if (input == null) {
@@ -202,6 +206,7 @@ public class TaskFrame extends JFrame { //업무 관리 화면(GUI) 담당 클�
             }
 
             // DAO를 호출하여 DB에 업무 등록
+            // 흐름 [업무 5] DB에 INSERT → TaskDAO.insertTask()로 이동
             TaskDAO.insertTask(
                     conn, teamId,
                     input.getTitle(), input.getDescription(),
@@ -211,6 +216,7 @@ public class TaskFrame extends JFrame { //업무 관리 화면(GUI) 담당 클�
             JOptionPane.showMessageDialog(this, "업무 등록 성공!");
 
             // 업무 목록 새로고침 (진행률 · 마감 안내 포함)
+            // 흐름 [업무 7] 표·진행률 새로 읽기 → reload()
             reload();
 
         } catch (SQLException e) {
@@ -317,6 +323,7 @@ public class TaskFrame extends JFrame { //업무 관리 화면(GUI) 담당 클�
 
         try {
             // 상태 컬럼만 '완료'로 변경
+            // 흐름 [업무 완료] 상태만 '완료'로 바꿈 → TaskDAO.updateTaskStatus()
             TaskDAO.updateTaskStatus(conn, taskId, TaskDAO.STATUS_DONE);
 
             JOptionPane.showMessageDialog(this, "완료 처리되었습니다.");
@@ -337,6 +344,7 @@ public class TaskFrame extends JFrame { //업무 관리 화면(GUI) 담당 클�
             throws SQLException {
 
         // 담당자 선택 목록: 현재 팀의 팀원들
+        // 흐름 [업무 3] 담당자 후보(팀원)를 DB에서 읽음 → TaskDAO.getTeamMembers()
         List<TaskDAO.Assignee> members = TaskDAO.getTeamMembers(conn, teamId);
 
         if (members.isEmpty()) {
@@ -382,6 +390,7 @@ public class TaskFrame extends JFrame { //업무 관리 화면(GUI) 담당 클�
         addInputRow(panel, g, 4, "상태", statusBox);
 
         // ----- 입력창을 띄우고, 입력값이 올바를 때까지 반복 -----
+        // 흐름 [업무 4] 입력값 검사. 통과하면 TaskInfo 객체를 돌려줌 → 다시 registerTask()
         while (true) {
 
             int result = JOptionPane.showConfirmDialog(

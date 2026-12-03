@@ -96,6 +96,7 @@
 
         try {
             // 두 번의 INSERT를 하나의 작업으로 처리
+            // 흐름 [팀원 4] 트랜잭션 시작: users INSERT → team_members INSERT → commit() → 다시 MemberFrame
             conn.setAutoCommit(false);
 
             int userId = 0;

@@ -228,6 +228,7 @@ public class TaskDAO {//데이터베이스 조회 및 관리 클래스
     }
 
     // 새 업무를 데이터베이스에 등록하는 메서드
+    // 흐름 [업무 6] ? 6개에 값을 채워 INSERT 실행 → 다시 TaskFrame.registerTask()
     public static void insertTask(
             Connection conn,
             int teamId,

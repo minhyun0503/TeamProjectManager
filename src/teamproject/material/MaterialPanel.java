@@ -51,6 +51,7 @@ public class MaterialPanel extends JPanel {
 
         // e -> registerMaterial() 는 람다식: "이벤트 e가 오면 registerMaterial()을 실행"하는 ActionListener를 짧게 쓴 문법
         // (new ActionListener() { public void actionPerformed(ActionEvent e) { registerMaterial(); } } 와 같은 뜻)
+        // 흐름 [자료 1] [자료 등록] 버튼 → registerMaterial()
         addButton.addActionListener(e -> registerMaterial());
         updateButton.addActionListener(e -> updateMaterial());
         deleteButton.addActionListener(e -> deleteMaterial());
@@ -78,6 +79,7 @@ public class MaterialPanel extends JPanel {
 
     public void reload() {
         try {
+            // 흐름 [자료 3] 표 채우기 → MaterialDAO.loadMaterials()
             MaterialDAO.loadMaterials(conn, tableModel, teamId);
         } catch (SQLException e) {
             JOptionPane.showMessageDialog(this, "자료 목록 조회 실패: " + e.getMessage());
@@ -95,6 +97,7 @@ public class MaterialPanel extends JPanel {
         if (input == null) return;
 
         try {
+            // 흐름 [자료 2] 입력창(showMaterialDialog) 다음 DB INSERT → MaterialDAO.insertMaterial(), 그다음 reload()
             MaterialDAO.insertMaterial(conn, teamId, input.getTitle(), input.getDescription(), input.getUrl());
             JOptionPane.showMessageDialog(this, "자료가 등록되었습니다.");
             reload();
@@ -173,6 +176,7 @@ public class MaterialPanel extends JPanel {
         // Desktop(java.awt): 컴퓨터의 기본 프로그램(웹 브라우저 등)을 여는 클래스, URI(java.net): 인터넷 주소를 나타내는 클래스
         try {
             if (Desktop.isDesktopSupported() && Desktop.getDesktop().isSupported(Desktop.Action.BROWSE)) {
+                // 흐름 [자료 4] 더블클릭·링크 열기 → 기본 브라우저로 URL을 엶
                 Desktop.getDesktop().browse(new URI(url));
             } else {
                 JOptionPane.showMessageDialog(this, "웹 브라우저를 직접 실행할 수 없는 환경입니다.\n주소: " + url);
