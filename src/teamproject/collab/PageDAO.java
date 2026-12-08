@@ -5,9 +5,9 @@ import java.sql.PreparedStatement;//PreparedStatement: ?를 채워 SQL을 실행
 import java.sql.ResultSet;//ResultSet: SELECT 조회 결과
 import java.sql.SQLException;//SQLException: DB 관련 오류
 import java.sql.Statement;//Statement: 고정된 SQL을 실행하는 객체
+import java.sql.Types;//Types: SQL 자료형 상수(setNull에 사용)
 import java.util.ArrayList;//ArrayList: 크기가 늘어나는 목록
 import java.util.List;//List: 목록 인터페이스
-import teamproject.common.DBUtil;//DB·공통 담당 DBUtil 클래스를 쓰려고 가져옴
 
 public class PageDAO {//문서 페이지 DAO
 
@@ -27,7 +27,12 @@ public class PageDAO {//문서 페이지 DAO
                 list.add(new PageItem(rs.getInt("page_id"), rs.getString("title")));//한 줄로 PageItem을 만들어 목록에 추가
             }
         } finally {//오류가 나도 반드시 실행되는 부분
-            DBUtil.close(rs, pstmt);//다 쓴 rs·pstmt 닫기 (DBUtil)
+            if (rs != null) {//rs를 만들었을 때만 닫음
+                rs.close();//다 쓴 rs 닫기
+            }
+            if (pstmt != null) {//pstmt를 만들었을 때만 닫음
+                pstmt.close();//다 쓴 pstmt 닫기
+            }
         }
         return list;//목록 반환
     }
@@ -54,7 +59,12 @@ public class PageDAO {//문서 페이지 DAO
             }
             return null;//없으면 null 반환
         } finally {//오류가 나도 반드시 실행되는 부분
-            DBUtil.close(rs, pstmt);//다 쓴 rs·pstmt 닫기 (DBUtil)
+            if (rs != null) {//rs를 만들었을 때만 닫음
+                rs.close();//다 쓴 rs 닫기
+            }
+            if (pstmt != null) {//pstmt를 만들었을 때만 닫음
+                pstmt.close();//다 쓴 pstmt 닫기
+            }
         }
     }
 
@@ -71,7 +81,7 @@ public class PageDAO {//문서 페이지 DAO
             pstmt.setInt(1, teamId);//1번째 ?에 팀 번호 넣기
             pstmt.setString(2, title);//2번째 ?에 제목 넣기
             pstmt.setString(3, content);//3번째 ?에 내용 넣기
-            DBUtil.setUserOrNull(pstmt, 4, userId);//4번째 ?에 작성자 (없으면 NULL)
+            setUser(pstmt, 4, userId);//4번째 ?에 작성자 (없으면 NULL)
             pstmt.executeUpdate();//INSERT/UPDATE/DELETE 실행
 
             keys = pstmt.getGeneratedKeys();//새로 만들어진 번호(page_id)
@@ -79,7 +89,12 @@ public class PageDAO {//문서 페이지 DAO
                 return keys.getInt(1);//새 번호 반환
             }
         } finally {//오류가 나도 반드시 실행되는 부분
-            DBUtil.close(keys, pstmt);//다 쓴 keys·pstmt 닫기 (DBUtil)
+            if (keys != null) {//keys를 만들었을 때만 닫음
+                keys.close();//다 쓴 keys 닫기
+            }
+            if (pstmt != null) {//pstmt를 만들었을 때만 닫음
+                pstmt.close();//다 쓴 pstmt 닫기
+            }
         }
         return 0;//못 받았으면 0
     }
@@ -95,11 +110,13 @@ public class PageDAO {//문서 페이지 DAO
             pstmt = conn.prepareStatement(sql);//sql를 실행할 준비
             pstmt.setString(1, title);//1번째 ?에 제목 넣기
             pstmt.setString(2, content);//2번째 ?에 내용 넣기
-            DBUtil.setUserOrNull(pstmt, 3, userId);//3번째 ?에 수정자 (없으면 NULL)
+            setUser(pstmt, 3, userId);//3번째 ?에 수정자 (없으면 NULL)
             pstmt.setInt(4, pageId);//4번째 ?에 페이지 번호 넣기
             return pstmt.executeUpdate() > 0;//바뀐 줄이 있으면 true
         } finally {//오류가 나도 반드시 실행되는 부분
-            DBUtil.close(null, pstmt);//다 쓴 pstmt 닫기 (DBUtil)
+            if (pstmt != null) {//pstmt를 만들었을 때만 닫음
+                pstmt.close();//다 쓴 pstmt 닫기
+            }
         }
     }
 
@@ -113,7 +130,17 @@ public class PageDAO {//문서 페이지 DAO
             pstmt.setInt(1, pageId);//1번째 ?에 페이지 번호 넣기
             return pstmt.executeUpdate() > 0;//바뀐 줄이 있으면 true
         } finally {//오류가 나도 반드시 실행되는 부분
-            DBUtil.close(null, pstmt);//다 쓴 pstmt 닫기 (DBUtil)
+            if (pstmt != null) {//pstmt를 만들었을 때만 닫음
+                pstmt.close();//다 쓴 pstmt 닫기
+            }
+        }
+    }
+
+    private static void setUser(PreparedStatement pstmt, int index, int userId) throws SQLException {//작성자 번호 넣기 도우미
+        if (userId > 0) {//로그인 정보가 있으면
+            pstmt.setInt(index, userId);//번호 넣기
+        } else {//위 조건이 아니면
+            pstmt.setNull(index, Types.INTEGER);//값이 없으면 NULL을 넣음
         }
     }
 }

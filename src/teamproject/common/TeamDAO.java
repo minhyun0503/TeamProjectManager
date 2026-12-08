@@ -30,7 +30,12 @@ public class TeamDAO {//팀 DAO
                 teams.add(new TeamInfo(rs.getInt("team_id"), rs.getString("team_name")));//팀 하나를 목록에 추가
             }
         } finally {//오류가 나도 반드시 실행되는 부분
-            DBUtil.close(rs, pstmt);//다 쓴 rs·pstmt 닫기 (DBUtil)
+            if (rs != null) {//rs를 만들었을 때만 닫음
+                rs.close();//다 쓴 rs 닫기
+            }
+            if (pstmt != null) {//pstmt를 만들었을 때만 닫음
+                pstmt.close();//다 쓴 pstmt 닫기
+            }
         }
         return teams;//팀 목록 반환
     }
@@ -49,7 +54,12 @@ public class TeamDAO {//팀 DAO
             rs.next();//COUNT(*)는 항상 한 줄이 나온다
             return rs.getInt(1) > 0;//1번째 칸(개수)이 0보다 크면 이미 있음
         } finally {//오류가 나도 반드시 실행되는 부분
-            DBUtil.close(rs, pstmt);//다 쓴 rs·pstmt 닫기 (DBUtil)
+            if (rs != null) {//rs를 만들었을 때만 닫음
+                rs.close();//다 쓴 rs 닫기
+            }
+            if (pstmt != null) {//pstmt를 만들었을 때만 닫음
+                pstmt.close();//다 쓴 pstmt 닫기
+            }
         }
     }
 
@@ -77,7 +87,9 @@ public class TeamDAO {//팀 DAO
             success = true;//성공 표시
             return teamId;//새 팀 번호 반환
         } finally {//오류가 나도 반드시 실행되는 부분 (오류는 throws로 TeamCreateDialog에 넘어감)
-            DBUtil.close(null, pstmt);//다 쓴 pstmt 닫기 (DBUtil)
+            if (pstmt != null) {//pstmt를 만들었을 때만 닫음
+                pstmt.close();//다 쓴 pstmt 닫기
+            }
             if (!success) {//중간에 실패했으면
                 conn.rollback();//지금까지 넣은 것 전부 취소
             }
@@ -103,7 +115,12 @@ public class TeamDAO {//팀 DAO
             rs.next();//번호가 한 줄 들어 있음
             return rs.getInt(1);//새 사용자 번호 반환
         } finally {//오류가 나도 반드시 실행되는 부분
-            DBUtil.close(rs, pstmt);//다 쓴 rs·pstmt 닫기 (DBUtil)
+            if (rs != null) {//rs를 만들었을 때만 닫음
+                rs.close();//다 쓴 rs 닫기
+            }
+            if (pstmt != null) {//pstmt를 만들었을 때만 닫음
+                pstmt.close();//다 쓴 pstmt 닫기
+            }
         }
     }
 
@@ -124,7 +141,12 @@ public class TeamDAO {//팀 DAO
             rs.next();//번호가 한 줄 들어 있음
             return rs.getInt(1);//새 팀 번호 반환
         } finally {//오류가 나도 반드시 실행되는 부분
-            DBUtil.close(rs, pstmt);//다 쓴 rs·pstmt 닫기 (DBUtil)
+            if (rs != null) {//rs를 만들었을 때만 닫음
+                rs.close();//다 쓴 rs 닫기
+            }
+            if (pstmt != null) {//pstmt를 만들었을 때만 닫음
+                pstmt.close();//다 쓴 pstmt 닫기
+            }
         }
     }
 }

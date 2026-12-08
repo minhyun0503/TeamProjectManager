@@ -6,11 +6,10 @@ import java.sql.ResultSet;//ResultSet: SELECT 조회 결과
 import java.sql.SQLException;//SQLException: DB 관련 오류
 import java.util.ArrayList;//ArrayList: 크기가 늘어나는 목록
 import java.util.List;//List: 목록 인터페이스
-import teamproject.common.DBUtil;//DB·공통 담당 DBUtil 클래스를 쓰려고 가져옴
 
-public class KanbanDAO {//팀 업무 읽기 DAO (칸반 보드와 일정 달력이 같이 씀)
+public class KanbanDAO {//칸반 카드 읽기 DAO
 
-    public static List<TaskCard> loadCards(Connection conn, int teamId) throws SQLException {//팀 업무를 카드 목록으로 읽는 메서드
+    public static List<KanbanCard> loadCards(Connection conn, int teamId) throws SQLException {//팀 업무를 카드 목록으로 읽는 메서드
 
         String sql = "SELECT t.task_id, t.title, u.name, t.due_date, t.status"//가져올 칸: 번호·업무명·담당자 이름·마감일·상태
                 + " FROM tasks t"//tasks 표에서
@@ -18,7 +17,7 @@ public class KanbanDAO {//팀 업무 읽기 DAO (칸반 보드와 일정 달력�
                 + " WHERE t.team_id = ?"//이 팀 업무만
                 + " ORDER BY t.due_date, t.task_id";//마감일 순 정렬
 
-        List<TaskCard> cards = new ArrayList<>();//카드를 담을 빈 목록
+        List<KanbanCard> cards = new ArrayList<>();//카드를 담을 빈 목록
 
         PreparedStatement pstmt = null;//pstmt: finally에서 닫으려고 try 밖에 선언
         ResultSet rs = null;//rs: finally에서 닫으려고 try 밖에 선언
@@ -28,15 +27,20 @@ public class KanbanDAO {//팀 업무 읽기 DAO (칸반 보드와 일정 달력�
 
             rs = pstmt.executeQuery();//SELECT 실행, 결과 받기
             while (rs.next()) {//조회 결과를 한 줄씩 읽는다
-                cards.add(new TaskCard(//한 줄로 TaskCard 객체를 만들어 목록에 추가
+                cards.add(new KanbanCard(//한 줄로 KanbanCard 객체를 만들어 목록에 추가
                         rs.getInt("task_id"),//조회 결과에서 task_id 칸 값
                         rs.getString("title"),//조회 결과에서 title 칸 값
                         rs.getString("name"),//조회 결과에서 name 칸 값
-                        rs.getDate("due_date").toLocalDate(),//조회 결과에서 due_date 칸 값 (SQL 날짜 → LocalDate)
+                        rs.getString("due_date"),//조회 결과에서 due_date 칸 값 (날짜를 글자로 받음)
                         rs.getString("status")));//조회 결과에서 status 칸 값
             }
         } finally {//오류가 나도 반드시 실행되는 부분
-            DBUtil.close(rs, pstmt);//다 쓴 rs·pstmt 닫기 (DBUtil)
+            if (rs != null) {//rs를 만들었을 때만 닫음
+                rs.close();//다 쓴 rs 닫기
+            }
+            if (pstmt != null) {//pstmt를 만들었을 때만 닫음
+                pstmt.close();//다 쓴 pstmt 닫기
+            }
         }
         return cards;//카드 목록 반환
     }
