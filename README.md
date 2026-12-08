@@ -42,15 +42,15 @@ DB 비밀번호(접속용)와 위 로그인 비밀번호는 서로 다른 것입
 | `teams` | 팀(프로젝트) |
 | `team_members` | 팀 소속과 역할 |
 | `tasks` | 업무 (담당자 `assignee_id` → `users`, 마감일, 상태) |
-| `schedules` | 일정 |
 | `materials` | 자료(링크) |
 | `team_memo` | 팀 공동 메모장 (팀마다 1개, 저장 번호 `version`) |
 | `board_posts` | 아이디어 보드의 포스트잇 (작성자, 색, 좋아요 수) |
 | `pages` | 문서 페이지 (제목, 본문, 마지막 수정자) |
 
 - 진행률은 별도 표 없이 tasks의 완료 개수 / 전체 개수로 계산합니다.
-- `db/schema.sql`은 DB 구조 참고용입니다. (클라우드에 이미 반영되어 있으니 다시 실행하지 마세요.)
-- `team_memo`, `board_posts`, `pages` 표는 프로그램을 켤 때 `CollabSchema`가 없으면 자동으로 만듭니다. 같은 SQL이 `db/collab_update.sql`에도 있습니다.
+- 일정 달력도 별도 표 없이 tasks의 마감일(`due_date`)을 읽어 표시합니다. (처음 설계한 `schedules` 표는 쓰지 않아 삭제)
+- `db/schema.sql`은 표 8개를 처음부터 새로 만드는 전체 스크립트입니다. 맨 위 `DROP DATABASE`가 기존 데이터를 모두 지우므로 DB를 새로 만들 때만 실행하세요.
+- `team_memo`, `board_posts`, `pages` 표는 프로그램을 켤 때 `CollabSchema`가 없으면 자동으로 만듭니다.
 
 ## 파일 구조
 ```
@@ -91,8 +91,7 @@ TeamProjectManager/
 ├── lib/
 │   └── mysql-connector-j-26.10.0.jar   MySQL JDBC 드라이버
 ├── db/
-│   ├── schema.sql               DB 생성 SQL (참고용)
-│   └── collab_update.sql        협업 기능 표 추가 · 자료 표 맞춤 SQL
+│   └── schema.sql               DB 전체 생성 SQL (표 8개 + 샘플 데이터)
 └── README.md
 ```
 
@@ -112,7 +111,7 @@ String name = UserDAO.login(conn, loginId, password);
 | 신*준 | 자료 및 대시보드 |
 
 ## 현재 구현 상태
-- [x] DB 표 6개 설계 및 클라우드(Aiven) 반영
+- [x] DB 표 설계 및 클라우드(Aiven) 반영 (일정 표는 달력 전환 후 삭제)
 - [x] 클라우드 MySQL 연결과 로그인
 - [x] 팀원 조회·등록·수정·팀 소속 삭제
 - [x] 업무 조회·등록·수정·삭제·완료 처리

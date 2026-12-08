@@ -8,7 +8,7 @@ import teamproject.material.MaterialDAO; // 자료·대시보드 담당 Material
 // 협업 기능(메모장 · 포스트잇 보드 · 문서)에 필요한 DB 표를 준비하는 클래스
 // - 프로그램을 켤 때 MainFrame에서 한 번 호출한다.
 // - CREATE TABLE IF NOT EXISTS 라서 표가 이미 있으면 아무것도 바꾸지 않는다.
-// - 같은 SQL이 db/collab_update.sql 에도 있어서 Workbench로 직접 실행해도 된다.
+// - 같은 표 구조가 db/schema.sql 에도 있어서 Workbench로 DB를 새로 만들 수도 있다.
 // Statement(JDBC): ?가 없는 고정된 SQL을 실행하는 객체. 다 쓰면 close()로 닫는다.
 public class CollabSchema { // 협업 표 준비 클래스
 
