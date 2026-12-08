@@ -32,7 +32,7 @@ public class KanbanPanel extends JPanel implements ActionListener, ListSelection
 
     private List<DefaultListModel<KanbanCard>> models = new ArrayList<>();//칸별 데이터
     private List<JList<KanbanCard>> lists = new ArrayList<>();//칸별 목록 화면
-    private JLabel[] countLabels = new JLabel[3];//칸 제목
+    private JLabel[] countLabels = new JLabel[TaskDAO.STATUS_LIST.length];//칸 제목 (상태 개수만큼)
 
     private JButton prevButton;//이전 단계 버튼 (actionPerformed에서 비교하려고 필드로 둠)
     private JButton nextButton;//다음 단계 버튼
@@ -49,14 +49,14 @@ public class KanbanPanel extends JPanel implements ActionListener, ListSelection
         titleLabel.setFont(new Font("맑은 고딕", Font.BOLD, 15));//글꼴: 맑은 고딕, 굵게, 15
         add(titleLabel, BorderLayout.NORTH);//titleLabel을 위쪽에 붙임
 
-        JPanel columnsPanel = new JPanel(new GridLayout(1, 3, 10, 10));//1줄 3칸 격자 (칸 3개를 가로로)
+        JPanel columnsPanel = new JPanel(new GridLayout(1, TaskDAO.STATUS_LIST.length, 10, 10));//1줄 격자 (상태 개수만큼 칸을 가로로)
         Color[] headerColors = {//칸 제목 배경색 3개
                 new Color(255, 224, 178),//할 일: 주황빛
                 new Color(187, 222, 251),//진행 중: 파랑빛
                 new Color(200, 230, 201)//완료: 초록빛
         };
 
-        for (int i = 0; i < 3; i++) {//칸 3개를 반복해서 만듦
+        for (int i = 0; i < TaskDAO.STATUS_LIST.length; i++) {//상태 개수만큼 칸을 반복해서 만듦
             DefaultListModel<KanbanCard> model = new DefaultListModel<>();//이 칸의 카드 데이터
             JList<KanbanCard> list = new JList<>(model);//데이터를 보여 주는 목록 화면
             list.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);//카드는 한 번에 하나만 선택
@@ -68,12 +68,12 @@ public class KanbanPanel extends JPanel implements ActionListener, ListSelection
 
             countLabels[i] = new JLabel(TaskDAO.STATUS_LIST[i], JLabel.CENTER);//[업무 관리 담당] TaskDAO.STATUS_LIST로 칸 제목 글자 생성
             countLabels[i].setOpaque(true);//배경색이 보이도록
-            countLabels[i].setBackground(headerColors[i]);//칸 제목 배경색
+            countLabels[i].setBackground(headerColors[i % headerColors.length]);//칸 제목 배경색 (색이 모자라면 처음 색부터 다시)
             countLabels[i].setFont(new Font("맑은 고딕", Font.BOLD, 14));//칸 제목 글꼴
             countLabels[i].setBorder(BorderFactory.createEmptyBorder(6, 6, 6, 6));//칸 제목 안쪽 여백
 
             JPanel columnPanel = new JPanel(new BorderLayout());//칸 하나를 담을 패널
-            columnPanel.setBorder(BorderFactory.createLineBorder(headerColors[i].darker()));//칸 테두리 (제목색보다 진하게)
+            columnPanel.setBorder(BorderFactory.createLineBorder(headerColors[i % headerColors.length].darker()));//칸 테두리 (제목색보다 진하게)
             columnPanel.add(countLabels[i], BorderLayout.NORTH);//위쪽에 칸 제목
             columnPanel.add(new JScrollPane(list), BorderLayout.CENTER);//가운데에 스크롤되는 목록
             columnsPanel.add(columnPanel);//columnPanel을 columnsPanel에 추가
@@ -113,7 +113,7 @@ public class KanbanPanel extends JPanel implements ActionListener, ListSelection
         if (e.getValueIsAdjusting()) {//아직 선택하는 중이면 (마우스를 누르고 있는 중)
             return;//선택이 끝날 때까지 기다림
         }
-        for (int i = 0; i < 3; i++) {//칸 3개를 차례로 보며
+        for (int i = 0; i < lists.size(); i++) {//칸을 차례로 보며
             JList<KanbanCard> list = lists.get(i);//i번째 칸의 목록
             if (e.getSource() == list && list.getSelectedIndex() != -1) {//이벤트가 난 목록이고 실제로 고른 카드가 있으면
                 clearOtherSelections(i);//다른 칸 선택 지우기
@@ -125,7 +125,7 @@ public class KanbanPanel extends JPanel implements ActionListener, ListSelection
         try {//오류가 날 수 있는 코드 시작
             List<KanbanCard> cards = KanbanDAO.loadCards(conn, teamId);//DB에서 카드 목록 읽기 (KanbanDAO.loadCards)
 
-            for (int i = 0; i < 3; i++) {//칸 3개를
+            for (int i = 0; i < lists.size(); i++) {//칸 개수만큼
                 models.get(i).clear();//비움
             }
 
@@ -134,7 +134,7 @@ public class KanbanPanel extends JPanel implements ActionListener, ListSelection
                 models.get(column).addElement(card);//그 칸에 카드 추가
             }
 
-            for (int i = 0; i < 3; i++) {//칸 3개의 제목을
+            for (int i = 0; i < lists.size(); i++) {//칸마다 제목을
                 countLabels[i].setText(TaskDAO.STATUS_LIST[i] + " (" + models.get(i).size() + ")");//[업무 관리 담당] TaskDAO.STATUS_LIST + 카드 개수로 바꿈
             }
 
@@ -153,14 +153,14 @@ public class KanbanPanel extends JPanel implements ActionListener, ListSelection
     }
 
     private void moveSelected(int direction) {//선택한 카드를 옆 칸으로 옮기는 메서드 (-1 왼쪽, +1 오른쪽)
-        for (int i = 0; i < 3; i++) {//칸 3개를 차례로 보며
+        for (int i = 0; i < lists.size(); i++) {//칸을 차례로 보며
             KanbanCard card = lists.get(i).getSelectedValue();//이 칸에서 선택된 카드
             if (card == null) {//선택된 카드가 없으면
                 continue;//다음 칸으로
             }
 
             int target = i + direction;//옮길 칸 번호
-            if (target < 0 || target > 2) {//0~2 칸을 벗어나면
+            if (target < 0 || target >= lists.size()) {//첫 칸~마지막 칸을 벗어나면
                 JOptionPane.showMessageDialog(this, "더 옮길 수 있는 단계가 없습니다.");//안내 팝업
                 return;//메서드 끝냄
             }
@@ -179,7 +179,7 @@ public class KanbanPanel extends JPanel implements ActionListener, ListSelection
     }
 
     private void clearOtherSelections(int keepColumn) {//다른 칸 선택 지우기 메서드
-        for (int i = 0; i < 3; i++) {//칸 3개를 차례로 보며
+        for (int i = 0; i < lists.size(); i++) {//칸을 차례로 보며
             if (i != keepColumn) {//지킬 칸이 아니면
                 lists.get(i).clearSelection();//선택 지우기
             }

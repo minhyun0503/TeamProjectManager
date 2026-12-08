@@ -1,42 +1,33 @@
 package teamproject.collab;//이 파일이 속한 패키지
 
-import java.sql.Timestamp;//Timestamp: 날짜+시각 값 (글자로 바꾸면 "2026-12-08 21:38:05.0" 모양)
+import java.sql.Timestamp;//Timestamp: DB에서 읽은 날짜+시각 값
+import java.time.LocalDateTime;//LocalDateTime: 날짜+시각 (년-월-일 시:분:초)
+import java.time.format.DateTimeFormatter;//DateTimeFormatter: 날짜·시각을 원하는 모양의 글자로 바꾸는 클래스
 
 public class TimeText {//날짜·시각을 글자로 만들어 주는 static 메서드 모음
 
-    public static String now() {//지금 시각 전체 글자를 돌려주는 메서드
-        Timestamp time = new Timestamp(System.currentTimeMillis());//지금 시각(밀리초)으로 Timestamp 객체 생성
-        return time.toString();//예) "2026-12-08 21:38:05.123"
+    private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("HH:mm:ss");//시:분:초 모양
+    private static final DateTimeFormatter MONTH_DAY_TIME = DateTimeFormatter.ofPattern("MM-dd HH:mm:ss");//월-일 시:분:초 모양
+    private static final DateTimeFormatter MONTH_DAY_MINUTE = DateTimeFormatter.ofPattern("MM-dd HH:mm");//월-일 시:분 모양
+    private static final DateTimeFormatter DATE_MINUTE = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");//연-월-일 시:분 모양
+
+    public static String nowTime() {//지금 시각을 "21:38:05" 글자로 돌려주는 메서드
+        return LocalDateTime.now().format(TIME);//지금 시각을 시:분:초 모양으로
     }
 
-    public static String today() {//오늘 날짜 글자를 돌려주는 메서드
-        return now().substring(0, 10);//0~9번째 글자: "2026-12-08"
+    public static String nowMonthDayTime() {//지금 시각을 "12-08 21:38:05" 글자로 돌려주는 메서드
+        return LocalDateTime.now().format(MONTH_DAY_TIME);//지금 시각을 월-일 시:분:초 모양으로
     }
 
-    public static String nowTime() {//지금 시:분:초 글자를 돌려주는 메서드
-        return now().substring(11, 19);//11~18번째 글자: "21:38:05"
+    public static String monthDayTime(Timestamp time) {//DB 시각을 "12-08 21:38:05" 글자로
+        return time.toLocalDateTime().format(MONTH_DAY_TIME);//Timestamp → LocalDateTime으로 바꾼 뒤 모양 맞추기
     }
 
-    public static String monthDayTime(Timestamp time) {//월-일 시:분:초 글자
-        return time.toString().substring(5, 19);//5~18번째 글자: "12-08 21:38:05"
+    public static String monthDayMinute(Timestamp time) {//DB 시각을 "12-08 21:38" 글자로
+        return time.toLocalDateTime().format(MONTH_DAY_MINUTE);//Timestamp → LocalDateTime으로 바꾼 뒤 모양 맞추기
     }
 
-    public static String monthDayMinute(Timestamp time) {//월-일 시:분 글자
-        return time.toString().substring(5, 16);//5~15번째 글자: "12-08 21:38"
-    }
-
-    public static String dateMinute(Timestamp time) {//연-월-일 시:분 글자
-        return time.toString().substring(0, 16);//0~15번째 글자: "2026-12-08 21:38"
-    }
-
-    public static String makeDate(int year, int month, int day) {//연·월·일 숫자를 "2026-12-08" 모양 글자로 만드는 메서드
-        return year + "-" + twoDigits(month) + "-" + twoDigits(day);//가운데에 - 를 넣어 이어 붙임
-    }
-
-    private static String twoDigits(int number) {//한 자리 숫자 앞에 0을 붙이는 메서드
-        if (number < 10) {//10보다 작으면 (한 자리)
-            return "0" + number;//예) 8 → "08"
-        }
-        return "" + number;//두 자리는 그대로 글자로
+    public static String dateMinute(Timestamp time) {//DB 시각을 "2026-12-08 21:38" 글자로
+        return time.toLocalDateTime().format(DATE_MINUTE);//Timestamp → LocalDateTime으로 바꾼 뒤 모양 맞추기
     }
 }

@@ -153,7 +153,7 @@ public class MemoPanel extends JPanel implements ActionListener, DocumentListene
             myVersion++;//DB 번호도 1 올라갔으므로 나도 맞춘다
             changed = false;//수정 표시 지우기
             statusLabel.setText("저장됨 (" + TimeText.nowTime() + ")");//저장 시각 표시 (시:분:초)
-            lastEditLabel.setText("마지막 수정: " + LoginUser.getName() + " · " + TimeText.now().substring(5, 19));//마지막 수정자를 나로 표시 (지금 시각 중 월-일 시:분:초 부분)
+            lastEditLabel.setText("마지막 수정: " + LoginUser.getName() + " · " + TimeText.nowMonthDayTime());//마지막 수정자를 나로 표시 (월-일 시:분:초)
         } else {//위 조건이 아니면
             handleConflict(text);//실패: 다른 팀원이 먼저 저장함 → 충돌 처리
         }

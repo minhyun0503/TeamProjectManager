@@ -10,7 +10,9 @@ import java.awt.event.ActionEvent;//ActionEvent: 버튼 클릭 이벤트
 import java.awt.event.ActionListener;//ActionListener: 버튼 클릭을 감지하는 인터페이스
 import java.sql.Connection;//Connection: DB 연결 객체
 import java.sql.SQLException;//SQLException: DB 관련 오류
+import java.util.HashMap;//HashMap: 키로 값을 찾는 표
 import java.util.List;//List: 목록 인터페이스
+import java.util.Map;//Map: 키-값 표 인터페이스
 
 import javax.swing.BorderFactory;//BorderFactory: 테두리·여백 만들기
 import javax.swing.JButton;//JButton: 버튼
@@ -36,6 +38,8 @@ public class BoardPanel extends JPanel implements ActionListener {//JPanel을 �
     private JButton addButton;//포스트잇 붙이기 버튼 (actionPerformed에서 비교하려고 필드로 둠)
     private JButton refreshButton;//새로고침 버튼
     private Timer refreshTimer;//5초 자동 새로고침 타이머
+    private Map<JButton, Integer> likeButtons = new HashMap<>();//좋아요 버튼 → 그 카드의 글 번호
+    private Map<JButton, Integer> deleteButtons = new HashMap<>();//떼기 버튼 → 그 카드의 글 번호
 
     public BoardPanel(Connection conn, int teamId) {//보드 생성자
         this.conn = conn;//받은 DB 연결를 필드에 저장
@@ -88,15 +92,10 @@ public class BoardPanel extends JPanel implements ActionListener {//JPanel을 �
             if (isShowing()) {//이 탭이 보일 때만
                 refreshIfChanged();//바뀐 게 있으면 다시 그리기
             }
-        } else {//그 밖에는 카드 안의 좋아요·떼기 버튼 (actionCommand에 "like 글번호" / "delete 글번호"를 넣어 둠)
-            String command = e.getActionCommand();//버튼에 넣어 둔 글자
-            if (command.startsWith("like ")) {//"like "로 시작하면 좋아요 버튼
-                int postId = Integer.parseInt(command.substring(5));//5번째 글자부터가 글 번호 → 정수로
-                likePost(postId);//이 글 번호로 좋아요
-            } else if (command.startsWith("delete ")) {//"delete "로 시작하면 떼기 버튼
-                int postId = Integer.parseInt(command.substring(7));//7번째 글자부터가 글 번호 → 정수로
-                deletePost(postId);//이 글 번호로 삭제
-            }
+        } else if (likeButtons.containsKey(source)) {//카드 안의 좋아요 버튼이면
+            likePost(likeButtons.get(source));//표에서 꺼낸 글 번호로 좋아요
+        } else if (deleteButtons.containsKey(source)) {//카드 안의 떼기 버튼이면
+            deletePost(deleteButtons.get(source));//표에서 꺼낸 글 번호로 삭제
         }
     }
 
@@ -128,6 +127,8 @@ public class BoardPanel extends JPanel implements ActionListener {//JPanel을 �
 
     private void drawCards(List<BoardPost> posts) {//카드를 다시 그리는 메서드
         cardArea.removeAll();//기존 카드 모두 떼기
+        likeButtons.clear();//버튼-글 번호 표도 비우기
+        deleteButtons.clear();//버튼-글 번호 표도 비우기
 
         if (posts.isEmpty()) {//글이 없으면
             cardArea.add(new JLabel("아직 포스트잇이 없습니다. 첫 아이디어를 붙여 보세요!"));//안내 글자 붙이기
@@ -171,13 +172,13 @@ public class BoardPanel extends JPanel implements ActionListener {//JPanel을 �
         buttons.setOpaque(false);//배경 투명
 
         JButton likeButton = new JButton("♥ " + post.getLikes());//좋아요 버튼 (현재 수 표시)
-        likeButton.setActionCommand("like " + post.getPostId());//어느 글의 좋아요인지 알 수 있게 "like 글번호"를 넣어 둠
+        likeButtons.put(likeButton, post.getPostId());//이 버튼이 어느 글의 좋아요인지 표에 기록
         likeButton.addActionListener(this);//버튼을 누르면 이 객체의 actionPerformed()가 호출되도록 등록
         buttons.add(likeButton);//likeButton를 buttons에 추가
 
         if (post.getUserId() == LoginUser.getUserId()) {//내가 쓴 글이면 (LoginUser: DB·공통 담당)
             JButton deleteButton = new JButton("떼기");//떼기 버튼
-            deleteButton.setActionCommand("delete " + post.getPostId());//어느 글을 뗄지 알 수 있게 "delete 글번호"를 넣어 둠
+            deleteButtons.put(deleteButton, post.getPostId());//이 버튼이 어느 글의 떼기인지 표에 기록
             deleteButton.addActionListener(this);//버튼을 누르면 이 객체의 actionPerformed()가 호출되도록 등록
             buttons.add(deleteButton);//deleteButton를 buttons에 추가
         }

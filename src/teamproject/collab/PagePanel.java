@@ -7,6 +7,7 @@ import java.awt.event.ActionEvent;//ActionEvent: 버튼 클릭 이벤트
 import java.awt.event.ActionListener;//ActionListener: 버튼 클릭을 감지하는 인터페이스
 import java.sql.Connection;//Connection: DB 연결 객체
 import java.sql.SQLException;//SQLException: DB 관련 오류
+import java.time.LocalDate;//LocalDate: 날짜(년-월-일)
 import java.util.List;//List: 목록 인터페이스
 
 import javax.swing.BorderFactory;//BorderFactory: 테두리·여백 만들기
@@ -242,7 +243,7 @@ public class PagePanel extends JPanel implements ActionListener, DocumentListene
             return;//취소
         }
 
-        String title = choice.equals("빈 페이지") ? "제목 없음" : choice + " (" + TimeText.today() + ")";//제목: 빈 페이지면 '제목 없음', 아니면 서식 이름 + 오늘 날짜
+        String title = choice.equals("빈 페이지") ? "제목 없음" : choice + " (" + LocalDate.now() + ")";//제목: 빈 페이지면 '제목 없음', 아니면 서식 이름 + 오늘 날짜
 
         try {//오류가 날 수 있는 코드 시작
             int newId = PageDAO.insertPage(conn, teamId, title, templateText(choice), LoginUser.getUserId());//DB에 새 페이지 저장, 새 번호 받기
@@ -373,7 +374,7 @@ public class PagePanel extends JPanel implements ActionListener, DocumentListene
     }
 
     private String templateText(String templateName) {//서식별 기본 본문 메서드
-        String today = TimeText.today();//오늘 날짜 글자
+        String today = LocalDate.now().toString();//오늘 날짜 글자 (예: 2026-12-08)
 
         if (templateName.equals("회의록")) {//회의록이면
             return "■ 일시: " + today + "\n"//회의록 본문
