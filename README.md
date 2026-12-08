@@ -50,7 +50,7 @@ DB 비밀번호(접속용)와 위 로그인 비밀번호는 서로 다른 것입
 - 진행률은 별도 표 없이 tasks의 완료 개수 / 전체 개수로 계산합니다.
 - 일정 달력도 별도 표 없이 tasks의 마감일(`due_date`)을 읽어 표시합니다. (처음 설계한 `schedules` 표는 쓰지 않아 삭제)
 - `db/schema.sql`은 표 8개를 처음부터 새로 만드는 전체 스크립트입니다. 맨 위 `DROP DATABASE`가 기존 데이터를 모두 지우므로 DB를 새로 만들 때만 실행하세요.
-- `team_memo`, `board_posts`, `pages` 표는 프로그램을 켤 때 `CollabSchema`가 없으면 자동으로 만듭니다.
+- 표 8개(협업 표 `team_memo`, `board_posts`, `pages` 포함)는 Workbench에서 `db/schema.sql`로 만들고, 프로그램은 만들어진 표를 사용합니다.
 
 ## 파일 구조
 ```
@@ -60,12 +60,11 @@ TeamProjectManager/
 │   └── teamproject/                 (담당자별 패키지)
 │       ├── common/                  장*민 · 공통 시스템
 │       │   ├── Main.java            프로그램 시작, DB 비밀번호 입력, 연결 후 로그인 창 실행
-│       │   ├── MainFrame.java       기능별 탭 9개를 담는 통합 화면, 내 팀 선택, 협업 표 준비
+│       │   ├── MainFrame.java       기능별 탭 9개를 담는 통합 화면, 내 팀 선택
 │       │   ├── DB_connection.java   클라우드 MySQL 연결
 │       │   ├── LoginUser.java       로그인한 사용자 번호·이름, 선택한 팀 번호·이름 보관
 │       │   ├── TeamDAO.java         내 팀 찾기, 아이디 중복 확인, 계정+팀 한 번에 만들기(트랜잭션)
-│       │   ├── TeamCreateDialog.java 새 팀 만들기 입력창 (로그인 화면에서 열기)
-│       │   └── CollabSchema.java    협업 기능 표 자동 생성, 자료 표를 자료 관리 코드에 맞춤
+│       │   └── TeamCreateDialog.java 새 팀 만들기 입력창 (로그인 화면에서 열기)
 │       ├── collab/                  장*민 · 협업 기능
 │       │   ├── KanbanDAO / KanbanPanel      칸반 보드 (할 일 / 진행 중 / 완료, 단계 이동)
 │       │   ├── ScheduleDAO / SchedulePanel  업무 마감일 월 달력 (표시 전용)
@@ -159,7 +158,7 @@ String name = UserDAO.login(conn, loginId, password);
 - 자료 등록·수정·삭제와 링크 열기를 지원하며, 자료 표를 더블클릭해도 링크가 열립니다.
 - 대시보드와 자료 관리 탭으로 이동하면 해당 화면을 다시 조회합니다.
 - 통합을 위해 `LoginFrame`의 로그인 성공 후 이동 대상만 `TaskFrame`에서 `MainFrame`으로 연결했습니다. 기존 업무 관리·진행률 코드와 `fitColumns()`는 그대로 유지했습니다.
-- **DB 호환성:** `MaterialDAO`는 링크를 `materials.url`에 저장하고 올린 사람(`uploader_id`)을 넣지 않습니다. 처음 설계한 표(`link_url`, 필수 `uploader_id`)와 달라서 자료 등록이 실패했기 때문에, `CollabSchema`가 프로그램 시작 시 `url` 칸 추가 → `uploader_id`를 비워도 되게 변경 → 기존 `link_url` 링크를 `url`로 복사합니다. (`MaterialDAO` 코드는 그대로)
+- **DB 호환성:** `MaterialDAO`는 링크를 `materials.url`에 저장하고 올린 사람(`uploader_id`)을 넣지 않습니다. 처음 설계한 표(`link_url`, 필수 `uploader_id`)와 달라서, 클라우드 DB의 `materials` 표를 `url` 칸 추가 · `uploader_id` 비워도 되게 변경 · 기존 `link_url` 링크를 `url`로 복사하는 방식으로 맞춰 두었습니다. 새로 만들 때는 `db/schema.sql` 구조를 쓰면 됩니다. (`MaterialDAO` 코드는 그대로)
 
 ### 협업 기능 (실시간 메모장 · 노션 · 패들렛 참고) — 장*민
 `feature/collab-tools` 브랜치에서 추가했습니다. 모든 화면은 `DAO`(SQL 담당) + `Panel`(화면 담당) 두 클래스로 나뉘어 있어서, 기존 업무·팀원 기능과 같은 방식으로 읽고 고칠 수 있습니다.
@@ -203,7 +202,7 @@ String name = UserDAO.login(conn, loginId, password);
 - 팀원 역할을 바꿔도 `teams.leader_id`는 자동 변경되지 않습니다.
 
 ## 참고
-- 실행 흐름: `Main`(DB 연결) → `LoginFrame`(로그인, `LoginUser` 저장 / 또는 [새 팀 만들기]) → `MainFrame`(내 팀 선택, 협업 표 준비 후 통합 화면)
+- 실행 흐름: `Main`(DB 연결) → `LoginFrame`(로그인, `LoginUser` 저장 / 또는 [새 팀 만들기]) → `MainFrame`(내 팀 선택 후 통합 화면)
 - 실시간 기능은 서버가 알려주는 방식이 아니라 몇 초마다 DB를 다시 확인하는 방식(폴링)입니다. 인터넷이 느리면 화면이 잠깐 멈칫할 수 있습니다.
 - DB 연결(`conn`)은 `Main`에서 만들어 화면끼리 넘겨 가며 하나만 사용합니다. (프로그램이 끝나면 자동으로 닫힘)
 - 새 화면에서 DB가 필요하면 생성자에서 `Connection conn`을 전달받아 사용하세요.

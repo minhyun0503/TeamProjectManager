@@ -46,14 +46,6 @@ public class MainFrame extends JFrame implements ChangeListener {//JFrame을 상
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);//X를 누르면 프로그램 종료
         setLocationRelativeTo(null);//창을 화면 가운데에 배치
 
-        try {//오류가 날 수 있는 코드 시작
-            CollabSchema.prepare(conn);//협업 표 3개 준비
-        } catch (SQLException e) {//DB 오류가 나면 여기로 옴
-            JOptionPane.showMessageDialog(this,//실패하면 경고 팝업
-                    "협업 기능 표를 준비하지 못했습니다.\n메모장 · 아이디어 보드 · 문서 탭이 동작하지 않을 수 있습니다.\n" + e.getMessage(),//경고 내용
-                    "DB 준비 오류", JOptionPane.WARNING_MESSAGE);//제목과 경고 아이콘
-        }
-
         tabbedPane = new JTabbedPane();//탭 부품 생성
 
         dashboardPanel = new DashboardPanel(conn, teamId);//[자료·대시보드 담당] DashboardPanel 화면 생성
