@@ -18,6 +18,7 @@ import javax.swing.JTextField; // JTextField: 한 줄 입력칸
 import javax.swing.SwingUtilities; // SwingUtilities: 화면 작업 예약(invokeLater) 도구
 import teamproject.common.LoginUser; // DB·공통 담당 LoginUser 클래스를 쓰려고 가져옴
 import teamproject.common.MainFrame; // DB·공통 담당 MainFrame 클래스를 쓰려고 가져옴
+import teamproject.common.TeamCreateDialog; // DB·공통 담당 TeamCreateDialog 클래스를 쓰려고 가져옴
 
 public class LoginFrame extends JFrame { // 로그인 창 (JFrame을 상속)
 
@@ -57,7 +58,11 @@ public class LoginFrame extends JFrame { // 로그인 창 (JFrame을 상속)
         panel.add(new JLabel(""));   // 빈 칸 (체크 상자를 오른쪽에 두려고)
         saveIdBox = new JCheckBox("아이디 저장"); // 아이디 저장 체크 상자 생성
         panel.add(saveIdBox); // saveIdBox를 panel에 추가
-        panel.add(new JLabel(""));   // 빈 칸 (버튼을 오른쪽에 두려고)
+        // ===== DB·공통 담당 코드 시작 =====
+        // 처음 쓰는 사람이 "내 계정 + 새 팀"을 만드는 버튼 (원래 빈 칸이던 자리)
+        JButton newTeamButton = new JButton("새 팀 만들기"); // 새 팀 만들기 버튼 생성
+        panel.add(newTeamButton); // newTeamButton를 panel에 추가
+        // ===== DB·공통 담당 코드 끝 =====
         panel.add(loginButton); // loginButton를 panel에 추가
 
         add(panel); // 창에 패널 추가
@@ -81,6 +86,18 @@ public class LoginFrame extends JFrame { // 로그인 창 (JFrame을 상속)
         loginButton.addActionListener(e -> doLogin()); // 버튼 클릭 → doLogin() (람다식)
         // 비밀번호 칸에서 Enter를 눌러도 doLogin() 실행
         pwField.addActionListener(e -> doLogin()); // 비밀번호 칸에서 Enter → doLogin()
+
+        // ===== DB·공통 담당 코드 시작 =====
+        // 흐름 [팀 만들기 1] [새 팀 만들기] → TeamCreateDialog.show(), 만든 아이디를 아이디 칸에 채움
+        newTeamButton.addActionListener(e -> { // 버튼 클릭 (람다식)
+            String createdId = TeamCreateDialog.show(this, conn); // 입력창 띄우기 (취소하면 null)
+            if (createdId != null) { // 팀을 만들었으면
+                idField.setText(createdId); // 아이디 칸에 채우기
+                pwField.setText(""); // 비밀번호 칸 비우기
+                pwField.requestFocusInWindow(); // 바로 비밀번호를 칠 수 있게 커서 이동
+            }
+        });
+        // ===== DB·공통 담당 코드 끝 =====
     }
 
     // 로그인 처리: 입력값 확인 → DB 조회 → 결과에 따라 화면 이동

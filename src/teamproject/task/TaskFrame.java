@@ -41,7 +41,7 @@ public class TaskFrame extends JFrame { //업무 관리 화면(GUI) 담당 클�
 
     // [업무 관리 추가] 현재 팀 번호. 지금은 MemberFrame 호출부와 같이 1번 팀으로 고정.
     // 팀 선택 기능이 완성되면 생성자로 전달받도록 바꾼다.
-    private int teamId = 1; // 팀 번호 (1번 팀 고정)
+    private int teamId; // 팀 번호 [DB·공통 담당 수정: 1 고정 → 생성자로 받음]
 
     // ===== DB·공통 담당 코드 시작 =====
     // [새로고침 수정] 진행률 패널. 업무 목록을 새로 읽을 때 진행률 · 마감 안내도 함께 갱신한다.
@@ -49,9 +49,10 @@ public class TaskFrame extends JFrame { //업무 관리 화면(GUI) 담당 클�
     // ===== DB·공통 담당 코드 끝 =====
 
     // 업무 관리 화면 생성
-    public TaskFrame(Connection conn) throws SQLException{ // 업무 관리 화면 생성자
+    public TaskFrame(Connection conn, int teamId) throws SQLException{ // 업무 관리 화면 생성자 [DB·공통 담당 수정: 팀 번호 매개변수 추가]
 
         this.conn = conn; // [업무 관리 추가] 전달받은 DB 연결 저장
+        this.teamId = teamId; // [DB·공통 담당 추가] 전달받은 팀 번호 저장
 
         setTitle("팀프로젝트 관리 프로그램"); //프로그램 창 제목 지정
         setSize(800, 500); // 창 크기 : 800x500
@@ -86,7 +87,7 @@ public class TaskFrame extends JFrame { //업무 관리 화면(GUI) 담당 클�
                 if (e.getClickCount() == 2) {//클릭이 2번???
                     try { // 오류가 날 수 있는 코드 시작
                         System.out.println("더블클릭 감지"); // 콘솔에 확인 글자 출력
-                        MemberFrame frame = new MemberFrame(conn, 1);//조회된 업무현황 표를 더블 클릭 시 해당 팀원을 표시(현재는 1번팀으로만 고정값)
+                        MemberFrame frame = new MemberFrame(conn, teamId);//조회된 업무현황 표를 더블 클릭 시 해당 팀원을 표시 [DB·공통 담당 수정: 1 → teamId]
                         frame.setVisible(true); // 팀원 관리 창 보이기
                     } catch (SQLException ex) { // DB 오류가 나면 여기로 옴
                         ex.printStackTrace(); // 오류 내용을 콘솔에 출력
@@ -121,7 +122,7 @@ public class TaskFrame extends JFrame { //업무 관리 화면(GUI) 담당 클�
 
         add(buttonPanel, BorderLayout.SOUTH); // 버튼 패널을 화면 아래에 배치
         // 흐름 [업무 0] 화면을 만들 때 업무 목록을 처음 채움 → TaskDAO.loadTasks()
-        TaskDAO.loadTasks(conn, tableModel); //taskDAO클래스에서 tableModel(표)에 데이터 채워넣는 단계
+        TaskDAO.loadTasks(conn, tableModel, teamId); //taskDAO클래스에서 tableModel(표)에 데이터 채워넣는 단계 [DB·공통 담당 수정: 팀 번호 전달]
         // ===== 진행률 담당 코드 시작 =====
         progressPanel = InlineProgressPanel.attach(this, conn, tableModel, teamId); // [이*주 추가] 진행률 연결
         // ===== 진행률 담당 코드 끝 =====

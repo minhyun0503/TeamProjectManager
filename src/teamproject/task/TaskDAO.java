@@ -57,7 +57,8 @@ public class TaskDAO {//데이터베이스 조회 및 관리 클래스
     // 조회한 업무 데이터를 GUI 표에 추가
     public static void loadTasks( // 업무 목록을 표에 채우는 메서드
             Connection conn, // DB 연결
-            DefaultTableModel tableModel) throws SQLException { // 표 데이터 (오류는 호출한 쪽으로)
+            DefaultTableModel tableModel, // 표 데이터
+            int teamId) throws SQLException { // 팀 번호 [DB·공통 담당 추가: 팀별 조회] (오류는 호출한 쪽으로)
 
         String sql = """
         SELECT
@@ -69,28 +70,31 @@ public class TaskDAO {//데이터베이스 조회 및 관리 클래스
         FROM tasks
         JOIN users
             ON tasks.assignee_id = users.user_id
+        WHERE tasks.team_id = ?
         ORDER BY tasks.task_id
-        """; //SQL DB와 소통할때 사용할 문자열(코드)
+        """; //SQL DB와 소통할때 사용할 문자열(코드) [DB·공통 담당 추가: WHERE tasks.team_id = ? 로 이 팀 업무만]
 
         // TaskFrame에서 만든 tableModle 초기화 (해당 파일에서도 값은 0이지만 한번더)
         tableModel.setRowCount(0); // 표의 기존 줄을 모두 지움
 
         // SQL 실행 및 업무 데이터 조회
-        try (PreparedStatement pstmt = conn.prepareStatement(sql); // SQL 준비와
-             ResultSet rs = pstmt.executeQuery()) { // 실행을 한 번에 (둘 다 자동으로 닫힘)
+        try (PreparedStatement pstmt = conn.prepareStatement(sql)) { // SQL 준비 (자동으로 닫힘)
+            pstmt.setInt(1, teamId); // [DB·공통 담당 추가] 1번째 ?에 팀 번호 넣기 (? 를 채운 뒤에 실행해야 해서 executeQuery를 아래로 옮김)
 
-            while (rs.next()) { // 결과를 한 줄씩 읽음
+            try (ResultSet rs = pstmt.executeQuery()) { // SELECT 실행 (자동으로 닫힘)
+                while (rs.next()) { // 결과를 한 줄씩 읽음
 
-                Object[] row = { // 한 줄 값을 배열로
-                    rs.getInt("task_id"), // 조회 결과에서 task_id 칸 값
-                    rs.getString("title"), // 조회 결과에서 title 칸 값
-                    rs.getString("name"), // 조회 결과에서 name 칸 값
-                    rs.getDate("due_date"), // 조회 결과에서 due_date 칸 값
-                    rs.getString("status") // 조회 결과에서 status 칸 값
-                };
+                    Object[] row = { // 한 줄 값을 배열로
+                        rs.getInt("task_id"), // 조회 결과에서 task_id 칸 값
+                        rs.getString("title"), // 조회 결과에서 title 칸 값
+                        rs.getString("name"), // 조회 결과에서 name 칸 값
+                        rs.getDate("due_date"), // 조회 결과에서 due_date 칸 값
+                        rs.getString("status") // 조회 결과에서 status 칸 값
+                    };
 
-                // 조회한 업무를 표의 행에 추가
-                tableModel.addRow(row); // 표에 한 줄 추가
+                    // 조회한 업무를 표의 행에 추가
+                    tableModel.addRow(row); // 표에 한 줄 추가
+                }
             }
         }
     }

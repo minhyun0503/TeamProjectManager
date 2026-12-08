@@ -4,6 +4,7 @@ import java.awt.BorderLayout; // BorderLayout: 위·아래·좌·우·가운데 
 import java.awt.Component; // Component: 화면 부품의 공통 부모 클래스
 import java.sql.Connection; // Connection: DB 연결 객체
 import java.sql.SQLException; // SQLException: DB 관련 오류
+import java.util.List; // List: 목록 인터페이스
 import javax.swing.JFrame; // JFrame: 창
 import javax.swing.JOptionPane; // JOptionPane: 팝업 창
 import javax.swing.JTabbedPane; // JTabbedPane: 탭 화면
@@ -25,12 +26,16 @@ import teamproject.task.TaskFrame; // 업무 관리 담당 TaskFrame 클래스�
 public class MainFrame extends JFrame { // JFrame을 상속한 메인 창
 
     private Connection conn; // DB 연결
-    private int teamId = LoginUser.TEAM_ID; // 현재는 1번 팀 고정
+    private int teamId; // 지금 보고 있는 팀 번호 (chooseTeam()으로 정함)
 
     public MainFrame(Connection conn) { // 통합 화면 생성자
         this.conn = conn; // 받은 DB 연결를 필드에 저장
 
-        setTitle("팀 프로젝트 통합 관리 시스템  -  " + LoginUser.getName() + "님"); // 창 제목 (로그인한 이름 포함)
+        // 흐름 [팀 선택 1] 로그인한 사람이 속한 팀 중에서 볼 팀을 정함 → chooseTeam()
+        this.teamId = chooseTeam(); // 팀 번호 정하기 (팀이 없으면 프로그램 종료)
+
+        setTitle("팀 프로젝트 통합 관리 시스템  -  " + LoginUser.getTeamName() // 창 제목 (팀 이름 포함)
+                + "  -  " + LoginUser.getName() + "님"); // 로그인한 이름
         setSize(1100, 700); // 창 크기 1100x700
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE); // X를 누르면 프로그램 종료
         setLocationRelativeTo(null); // 창을 화면 가운데에 배치
@@ -57,7 +62,7 @@ public class MainFrame extends JFrame { // JFrame을 상속한 메인 창
         // getContentPane()으로 창 안쪽 내용만 꺼내 탭에 붙인다
         TaskFrame taskFrame = null; // 업무 화면 변수 (실패하면 null로 남음)
         try { // 오류가 날 수 있는 코드 시작
-            taskFrame = new TaskFrame(conn); // [업무 관리 담당] TaskFrame 화면 생성
+            taskFrame = new TaskFrame(conn, teamId); // [업무 관리 담당] TaskFrame 화면 생성 (팀 번호 전달)
             tabbedPane.addTab("업무 관리", taskFrame.getContentPane()); // 창 안쪽 내용만 꺼내 탭으로 추가
         } catch (Exception e) { // 모든 종류의 오류를 여기서 처리
             e.printStackTrace(); // 오류 내용을 콘솔에 출력 (이 탭만 빠짐)
@@ -123,5 +128,41 @@ public class MainFrame extends JFrame { // JFrame을 상속한 메인 창
         });
 
         add(tabbedPane, BorderLayout.CENTER); // tabbedPane를 가운데에 붙임
+    }
+
+    // 로그인한 사람이 속한 팀을 읽어서 볼 팀을 정한다
+    //  - 팀이 1개: 바로 그 팀
+    //  - 팀이 여러 개: 선택창에서 고름 (취소하면 첫 번째 팀)
+    //  - 팀이 없음: 안내 후 프로그램 종료 (팀장이 팀원 관리에서 등록해 줘야 함)
+    private int chooseTeam() { // 팀 번호를 정하는 메서드
+        List<TeamDAO.TeamInfo> teams; // 내 팀 목록
+        try { // 오류가 날 수 있는 코드 시작
+            // 흐름 [팀 선택 2] 내 팀 목록 읽기 → TeamDAO.findMyTeams()
+            teams = TeamDAO.findMyTeams(conn, LoginUser.getUserId()); // DB에서 읽기
+        } catch (SQLException e) { // DB 오류가 나면 여기로 옴
+            JOptionPane.showMessageDialog(null, "팀 정보를 읽지 못했습니다: " + e.getMessage()); // 실패 안내
+            System.exit(0); // 팀을 모르면 화면을 열 수 없으므로 종료
+            return 0; // (실행되지 않지만 컴파일을 위해 필요)
+        }
+
+        if (teams.isEmpty()) { // 속한 팀이 없으면
+            JOptionPane.showMessageDialog(null, // 안내 팝업
+                    "소속된 팀이 없습니다.\n팀장에게 팀원 등록을 요청하거나, 로그인 화면에서 새 팀을 만드세요."); // 안내 글자
+            System.exit(0); // 프로그램 종료
+            return 0; // (실행되지 않지만 컴파일을 위해 필요)
+        }
+
+        TeamDAO.TeamInfo selected = teams.get(0); // 기본값: 첫 번째 팀
+        if (teams.size() > 1) { // 팀이 여러 개면 고르게 한다
+            // showInputDialog(부모, 안내, 제목, 아이콘, 선택지 배열, 기본 선택) → 고른 항목 (취소하면 null)
+            Object choice = JOptionPane.showInputDialog(null, "어느 팀을 열까요?", "팀 선택", // 선택창 띄우기
+                    JOptionPane.QUESTION_MESSAGE, null, teams.toArray(), selected); // 목록 = 내 팀들
+            if (choice != null) { // 골랐으면
+                selected = (TeamDAO.TeamInfo) choice; // Object → TeamInfo로 형변환
+            }
+        }
+
+        LoginUser.selectTeam(selected.getTeamId(), selected.getTeamName()); // 고른 팀을 저장
+        return selected.getTeamId(); // 팀 번호 반환
     }
 }

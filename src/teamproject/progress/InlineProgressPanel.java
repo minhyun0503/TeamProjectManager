@@ -108,7 +108,7 @@ public class InlineProgressPanel extends JPanel // JPanel을 상속한 진행률
         try { // 오류가 날 수 있는 코드 시작
             // 기존 업무 조회 함수를 그대로 사용합니다.
             // 흐름 [업무 9] 업무 표를 DB에서 다시 채우고 → reload()로 진행률 계산
-            TaskDAO.loadTasks(conn, taskModel); // TaskDAO.loadTasks(): 업무 표 다시 채우기
+            TaskDAO.loadTasks(conn, taskModel, teamId); // TaskDAO.loadTasks(): 업무 표 다시 채우기 [DB·공통 담당 수정: 팀 번호 전달]
             reload(); // 진행률 다시 계산
         } catch (SQLException ex) { // DB 오류가 나면 여기로 옴
             notice.setText("조회 실패 · 기존 값은 최신이 아닐 수 있음"); // 실패 안내 글자
