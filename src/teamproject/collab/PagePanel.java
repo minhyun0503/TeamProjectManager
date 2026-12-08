@@ -27,7 +27,7 @@ import javax.swing.event.DocumentEvent;//DocumentEvent: 글자 변경 이벤트
 import javax.swing.event.DocumentListener;//DocumentListener: 글자 변경을 감지하는 인터페이스
 import javax.swing.event.ListSelectionEvent;//ListSelectionEvent: 목록 선택 이벤트
 import javax.swing.event.ListSelectionListener;//ListSelectionListener: 목록 선택을 감지하는 인터페이스
-import teamproject.login.LoginUser;//로그인 담당 LoginUser 클래스를 쓰려고 가져옴
+import teamproject.common.LoginUser;//DB·공통 담당 LoginUser 클래스를 쓰려고 가져옴
 
 public class PagePanel extends JPanel {//JPanel을 상속한 문서 화면
 

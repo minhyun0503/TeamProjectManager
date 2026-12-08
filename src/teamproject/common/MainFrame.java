@@ -18,7 +18,6 @@ import teamproject.member.MemberFrame;//로그인·팀원 관리 담당 MemberFr
 import teamproject.collab.MemoPanel;//DB·공통 담당(협업) MemoPanel 클래스를 쓰려고 가져옴
 import teamproject.collab.PagePanel;//DB·공통 담당(협업) PagePanel 클래스를 쓰려고 가져옴
 import teamproject.collab.SchedulePanel;//DB·공통 담당(협업) SchedulePanel 클래스를 쓰려고 가져옴
-import teamproject.login.LoginUser;//로그인 담당 LoginUser 클래스를 쓰려고 가져옴
 import teamproject.task.TaskFrame;//업무 관리 담당 TaskFrame 클래스를 쓰려고 가져옴
 
 public class MainFrame extends JFrame {//JFrame을 상속한 메인 창
