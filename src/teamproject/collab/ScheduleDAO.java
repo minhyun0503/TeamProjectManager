@@ -6,73 +6,71 @@ import java.sql.PreparedStatement; // PreparedStatement: ?를 채워 SQL을 실�
 import java.sql.ResultSet; // ResultSet: SELECT 조회 결과
 import java.sql.SQLException; // SQLException: DB 관련 오류
 import java.time.LocalDate; // LocalDate: 날짜(년-월-일)
-import java.time.temporal.ChronoUnit; // ChronoUnit: 날짜 차이 계산 단위
+import java.util.ArrayList; // ArrayList: 크기가 늘어나는 목록
+import java.util.List; // List: 목록 인터페이스
 
-import javax.swing.table.DefaultTableModel; // DefaultTableModel: 표 데이터
-
-// 팀 일정(schedules 표)을 다루는 클래스
-// schedules 표는 처음 DB 설계 때 만들어 두었고, 이 클래스로 화면과 연결한다.
+// 일정(달력) 화면에 보여줄 업무 마감일을 읽어 오는 클래스
+// 업무 관리에서 등록한 tasks 표를 SELECT로 읽기만 하고, 등록·수정·삭제는 하지 않는다.
+// (업무 등록·수정·삭제는 업무 관리 담당의 TaskDAO가 한다)
 //
 // DB 메서드의 공통 모양 (KanbanDAO와 같음)
 //  - try { 실행 } finally { 닫기 } : 오류가 나거나 return을 해도 finally에서 PreparedStatement · ResultSet을 닫는다.
 //  - catch가 없는 이유: throws SQLException으로 오류를 호출한 화면(SchedulePanel)으로 넘긴다.
-// LocalDate(java.time): 날짜(년-월-일)만 다루는 자바 클래스. ChronoUnit.DAYS.between(a, b)는 a부터 b까지 며칠인지 센다.
-public class ScheduleDAO { // 팀 일정 DAO
+public class ScheduleDAO { // 일정(달력) 조회 DAO
 
-    // 일정 하나의 정보를 담는 상자 (밖에서는 ScheduleDAO.ScheduleInfo 라고 부른다)
-    public static class ScheduleInfo { // 일정 하나를 담는 클래스 (ScheduleDAO.ScheduleInfo)
-        private final int scheduleId; // 일정 번호
-        private final String title; // 일정명
-        private final LocalDate startDate; // 시작일
-        private final LocalDate endDate; // 종료일
-        private final String memo; // 메모
+    // 달력 한 칸에 표시할 업무 마감 하나 (밖에서는 ScheduleDAO.CalendarItem 이라고 부른다)
+    public static class CalendarItem { // 달력 항목 하나를 담는 클래스 (ScheduleDAO.CalendarItem)
+        private final LocalDate date; // 마감일 (달력에 표시할 날짜)
+        private final String title; // 업무명
+        private final String status; // 업무 상태 ("할 일" / "진행 중" / "완료")
+        private final String assigneeName; // 담당자 이름
 
-        public ScheduleInfo(int scheduleId, String title, LocalDate startDate, // 생성자: 값 5개를 받아 저장
-                            LocalDate endDate, String memo) { // 종료일과 메모
-            this.scheduleId = scheduleId; // 받은 일정 번호를 필드에 저장
-            this.title = title; // 받은 제목를 필드에 저장
-            this.startDate = startDate; // 받은 시작일를 필드에 저장
-            this.endDate = endDate; // 받은 종료일를 필드에 저장
-            this.memo = memo; // 받은 메모를 필드에 저장
+        public CalendarItem(LocalDate date, String title, String status, String assigneeName) { // 생성자: 값 4개를 받아 저장
+            this.date = date; // 받은 마감일을 필드에 저장
+            this.title = title; // 받은 업무명을 필드에 저장
+            this.status = status; // 받은 상태를 필드에 저장
+            this.assigneeName = assigneeName; // 받은 담당자 이름을 필드에 저장
         }
 
-        public int getScheduleId() { return scheduleId; } // 일정 번호 값을 돌려주는 getter
-        public String getTitle() { return title; } // 제목 값을 돌려주는 getter
-        public LocalDate getStartDate() { return startDate; } // 시작일 값을 돌려주는 getter
-        public LocalDate getEndDate() { return endDate; } // 종료일 값을 돌려주는 getter
-        public String getMemo() { return memo; } // 메모 값을 돌려주는 getter
+        public LocalDate getDate() { return date; } // 마감일을 돌려주는 getter
+        public String getTitle() { return title; } // 업무명을 돌려주는 getter
+        public String getStatus() { return status; } // 상태를 돌려주는 getter
+        public String getAssigneeName() { return assigneeName; } // 담당자 이름을 돌려주는 getter
+
+        // 마감일이 지났는데 완료가 아닌 업무인가? (달력에서 빨간색으로 표시)
+        public boolean isOverdue() { // 지연 업무 여부
+            return !"완료".equals(status) && date.isBefore(LocalDate.now()); // 미완료 + 마감일이 오늘보다 앞
+        }
     }
 
-    // 팀 일정을 표(tableModel)에 채운다. 시작일이 빠른 순서
-    public static void loadSchedules(Connection conn, DefaultTableModel tableModel, int teamId) // 팀 일정을 표에 채우는 메서드
-            throws SQLException { // DB 오류는 화면으로 넘김
+    // 이번 달에 마감인 팀 업무를 읽는다 (first: 그 달 1일, last: 그 달 마지막 날)
+    public static List<CalendarItem> loadMonthItems(Connection conn, int teamId, // 한 달치 업무 마감을 읽는 메서드
+            LocalDate first, LocalDate last) throws SQLException { // 그 달 1일·마지막 날
 
-        String sql = "SELECT schedule_id, title, start_date, end_date, memo" // 가져올 칸: 번호·일정명·시작일·종료일·메모
-                + " FROM schedules WHERE team_id = ? ORDER BY start_date, schedule_id"; // 이 팀 일정만, 시작일 순
+        String sql = "SELECT t.title, t.status, t.due_date, u.name" // 가져올 칸: 업무명·상태·마감일·담당자 이름
+                + " FROM tasks t" // tasks 표에서
+                + " JOIN users u ON t.assignee_id = u.user_id" // users와 JOIN해서 담당자 이름 가져옴
+                + " WHERE t.team_id = ? AND t.due_date BETWEEN ? AND ?" // 이 팀 업무 중 이번 달 마감만
+                + " ORDER BY t.due_date, t.task_id"; // 마감일 순
 
-        tableModel.setRowCount(0); // 기존 줄 모두 지우기
+        List<CalendarItem> items = new ArrayList<>(); // 항목을 담을 빈 목록
 
         PreparedStatement pstmt = null; // pstmt: finally에서 닫으려고 try 밖에 선언
         ResultSet rs = null; // rs: finally에서 닫으려고 try 밖에 선언
         try { // 오류가 날 수 있는 코드 시작
             pstmt = conn.prepareStatement(sql); // sql를 실행할 준비
-            pstmt.setInt(1, teamId); // 1번째 ?에 팀 번호 넣기
+            pstmt.setInt(1, teamId); // 1번째 ?에 팀 번호
+            pstmt.setDate(2, Date.valueOf(first)); // 2번째 ?에 그 달 1일 (LocalDate → SQL 날짜)
+            pstmt.setDate(3, Date.valueOf(last)); // 3번째 ?에 그 달 마지막 날
 
+            // 흐름 [달력 3] SELECT 결과를 CalendarItem 객체로 만들어 돌려줌 → 다시 SchedulePanel.reload()
             rs = pstmt.executeQuery(); // SELECT 실행, 결과 받기
             while (rs.next()) { // 결과를 한 줄씩 읽음
-                LocalDate start = rs.getDate("start_date").toLocalDate(); // SQL 날짜 → LocalDate
-                LocalDate end = rs.getDate("end_date").toLocalDate(); // 종료일 (LocalDate로 변환)
-                String memo = rs.getString("memo"); // 메모
-
-                tableModel.addRow(new Object[]{ // 표에 한 줄 추가 (칸 6개)
-                        rs.getInt("schedule_id"), // 조회 결과에서 schedule_id 칸 값
-                        rs.getString("title"), // 조회 결과에서 title 칸 값
-                        start.toString(), // 시작일 글자
-                        end.toString(), // 종료일 글자
-                        // 흐름 [일정 5] 줄마다 dDayText()로 D-day 글자 계산
-                        dDayText(start, end), // 남은 날짜 글자 계산
-                        memo == null ? "" : memo // 메모가 null이면 빈 글자
-                });
+                items.add(new CalendarItem( // 항목을 만들어 목록에 추가
+                        rs.getDate("due_date").toLocalDate(), // 마감일 (LocalDate로 변환)
+                        rs.getString("title"), // 업무명
+                        rs.getString("status"), // 상태
+                        rs.getString("name"))); // 담당자 이름
             }
         } finally { // 오류가 나도 반드시 실행되는 부분
             if (rs != null) { // rs를 만들었을 때만 닫음
@@ -82,115 +80,6 @@ public class ScheduleDAO { // 팀 일정 DAO
                 pstmt.close(); // 다 쓴 pstmt 닫기
             }
         }
-    }
-
-    // 오늘 기준 남은 날짜 안내 글자
-    //  시작 전: D-3 / 시작일 당일: D-DAY / 기간 안: 진행 중 / 끝난 뒤: 종료
-    public static String dDayText(LocalDate start, LocalDate end) { // 남은 날짜 안내 글자를 만드는 메서드
-        LocalDate today = LocalDate.now(); // 오늘 날짜
-
-        if (today.isBefore(start)) { // 오늘이 시작일보다 앞이면
-            long days = ChronoUnit.DAYS.between(today, start); // 오늘부터 시작일까지 며칠
-            return "D-" + days; // D-남은 일수
-        }
-        if (today.isEqual(start)) { // 오늘이 시작일이면
-            return "D-DAY"; // D-DAY
-        }
-        if (!today.isAfter(end)) { // 종료일이 아직 안 지났으면
-            return "진행 중"; // 진행 중
-        }
-        return "종료"; // 종료일이 지났으면 종료
-    }
-
-    // 일정 하나 읽기 (없으면 null)
-    public static ScheduleInfo findSchedule(Connection conn, int scheduleId) throws SQLException { // 번호로 일정 하나를 읽는 메서드
-
-        String sql = "SELECT schedule_id, title, start_date, end_date, memo FROM schedules WHERE schedule_id = ?"; // 일정 하나 조회 SQL
-
-        PreparedStatement pstmt = null; // pstmt: finally에서 닫으려고 try 밖에 선언
-        ResultSet rs = null; // rs: finally에서 닫으려고 try 밖에 선언
-        try { // 오류가 날 수 있는 코드 시작
-            pstmt = conn.prepareStatement(sql); // sql를 실행할 준비
-            pstmt.setInt(1, scheduleId); // 1번째 ?에 일정 번호 넣기
-
-            rs = pstmt.executeQuery(); // SELECT 실행, 결과 받기
-            if (rs.next()) { // 결과가 한 줄 있으면
-                return new ScheduleInfo( // 일정 객체를 만들어 반환
-                        rs.getInt("schedule_id"), // 조회 결과에서 schedule_id 칸 값
-                        rs.getString("title"), // 조회 결과에서 title 칸 값
-                        rs.getDate("start_date").toLocalDate(), // 조회 결과에서 start_date 칸 값 (LocalDate로 변환)
-                        rs.getDate("end_date").toLocalDate(), // 조회 결과에서 end_date 칸 값 (LocalDate로 변환)
-                        rs.getString("memo")); // 조회 결과에서 memo 칸 값
-            }
-            return null; // 없으면 null 반환
-        } finally { // 오류가 나도 반드시 실행되는 부분
-            if (rs != null) { // rs를 만들었을 때만 닫음
-                rs.close(); // 다 쓴 rs 닫기
-            }
-            if (pstmt != null) { // pstmt를 만들었을 때만 닫음
-                pstmt.close(); // 다 쓴 pstmt 닫기
-            }
-        }
-    }
-
-    // 일정 등록
-    public static void insertSchedule(Connection conn, int teamId, String title, // 일정 등록 메서드
-                                      LocalDate start, LocalDate end, String memo) throws SQLException { // 시작일·종료일·메모
-
-        String sql = "INSERT INTO schedules (team_id, title, start_date, end_date, memo) VALUES (?, ?, ?, ?, ?)"; // 일정 INSERT SQL (? 5개)
-
-        PreparedStatement pstmt = null; // pstmt: finally에서 닫으려고 try 밖에 선언
-        try { // 오류가 날 수 있는 코드 시작
-            pstmt = conn.prepareStatement(sql); // sql를 실행할 준비
-            pstmt.setInt(1, teamId); // 1번째 ?에 팀 번호 넣기
-            pstmt.setString(2, title); // 2번째 ?에 제목 넣기
-            pstmt.setDate(3, Date.valueOf(start)); // LocalDate → SQL 날짜
-            pstmt.setDate(4, Date.valueOf(end)); // 4번째 ?에 Date.valueOf(end) 넣기
-            pstmt.setString(5, memo); // 5번째 ?에 메모 넣기
-            pstmt.executeUpdate(); // INSERT/UPDATE/DELETE 실행
-        } finally { // 오류가 나도 반드시 실행되는 부분
-            if (pstmt != null) { // pstmt를 만들었을 때만 닫음
-                pstmt.close(); // 다 쓴 pstmt 닫기
-            }
-        }
-    }
-
-    // 일정 수정
-    public static boolean updateSchedule(Connection conn, int scheduleId, String title, // 일정 수정 메서드 (바뀌면 true)
-                                         LocalDate start, LocalDate end, String memo) throws SQLException { // 시작일·종료일·메모
-
-        String sql = "UPDATE schedules SET title = ?, start_date = ?, end_date = ?, memo = ? WHERE schedule_id = ?"; // 일정 UPDATE SQL
-
-        PreparedStatement pstmt = null; // pstmt: finally에서 닫으려고 try 밖에 선언
-        try { // 오류가 날 수 있는 코드 시작
-            pstmt = conn.prepareStatement(sql); // sql를 실행할 준비
-            pstmt.setString(1, title); // 1번째 ?에 제목 넣기
-            pstmt.setDate(2, Date.valueOf(start)); // 2번째 ?에 Date.valueOf(start) 넣기
-            pstmt.setDate(3, Date.valueOf(end)); // 3번째 ?에 Date.valueOf(end) 넣기
-            pstmt.setString(4, memo); // 4번째 ?에 메모 넣기
-            pstmt.setInt(5, scheduleId); // 5번째 ?에 일정 번호 넣기
-            return pstmt.executeUpdate() > 0; // 바뀐 줄이 있으면 true
-        } finally { // 오류가 나도 반드시 실행되는 부분
-            if (pstmt != null) { // pstmt를 만들었을 때만 닫음
-                pstmt.close(); // 다 쓴 pstmt 닫기
-            }
-        }
-    }
-
-    // 일정 삭제
-    public static boolean deleteSchedule(Connection conn, int scheduleId) throws SQLException { // 일정 삭제 메서드
-
-        String sql = "DELETE FROM schedules WHERE schedule_id = ?"; // 일정 DELETE SQL
-
-        PreparedStatement pstmt = null; // pstmt: finally에서 닫으려고 try 밖에 선언
-        try { // 오류가 날 수 있는 코드 시작
-            pstmt = conn.prepareStatement(sql); // sql를 실행할 준비
-            pstmt.setInt(1, scheduleId); // 1번째 ?에 일정 번호 넣기
-            return pstmt.executeUpdate() > 0; // 바뀐 줄이 있으면 true
-        } finally { // 오류가 나도 반드시 실행되는 부분
-            if (pstmt != null) { // pstmt를 만들었을 때만 닫음
-                pstmt.close(); // 다 쓴 pstmt 닫기
-            }
-        }
+        return items; // 다 담은 목록 반환
     }
 }
