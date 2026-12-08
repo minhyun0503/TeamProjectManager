@@ -12,7 +12,6 @@ import javax.swing.JPanel;//JPanel: 부품을 담는 판
 import javax.swing.JPasswordField;//JPasswordField: 비밀번호 입력칸(글자 가림)
 import javax.swing.JTextField;//JTextField: 한 줄 입력칸
 
-import teamproject.common.LoginUser;//DB·공통 담당 LoginUser 클래스를 쓰려고 가져옴
 
 public class MyInfoDialog {//내 정보 창을 띄우는 클래스
 

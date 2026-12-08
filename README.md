@@ -62,7 +62,6 @@ TeamProjectManager/
 │       │   ├── Main.java            프로그램 시작, DB 비밀번호 입력, 연결 후 로그인 창 실행
 │       │   ├── MainFrame.java       기능별 탭 9개를 담는 통합 화면, 내 팀 선택, 협업 표 준비
 │       │   ├── DB_connection.java   클라우드 MySQL 연결
-│       │   ├── LoginUser.java       로그인한 사용자 번호·이름, 선택한 팀 번호·이름 보관
 │       │   ├── TeamDAO.java         내 팀 찾기, 아이디 중복 확인, 계정+팀 한 번에 만들기(트랜잭션)
 │       │   ├── TeamCreateDialog.java 새 팀 만들기 입력창 (로그인 화면에서 열기)
 │       │   └── CollabSchema.java    협업 기능 표 자동 생성, 자료 표를 자료 관리 코드에 맞춤
@@ -74,7 +73,8 @@ TeamProjectManager/
 │       │   └── PageDAO / PagePanel          문서 (노션 스타일 페이지 목록 + 편집, 서식 제공)
 │       ├── login/                   이*찬 · 로그인
 │       │   ├── LoginFrame.java      로그인 화면 (성공하면 통합 화면으로 이동)
-│       │   └── UserDAO.java         users 표 처리 (로그인 확인)
+│       │   ├── UserDAO.java         users 표 처리 (로그인 확인)
+│       │   └── LoginUser.java       로그인한 사용자 번호·이름, 선택한 팀 번호·이름 보관
 │       ├── member/                  이*찬 · 팀원 관리
 │       │   ├── MemberDAO.java       팀원 조회·등록·수정·팀 소속 삭제
 │       │   └── MemberFrame.java     팀원 관리 화면

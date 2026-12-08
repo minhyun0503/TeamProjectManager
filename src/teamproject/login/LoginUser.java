@@ -1,4 +1,4 @@
-package teamproject.common;//이 파일이 속한 패키지
+package teamproject.login;//이 파일이 속한 패키지
 
 public class LoginUser {//로그인한 사람 정보를 모두가 같이 쓰는 클래스
 

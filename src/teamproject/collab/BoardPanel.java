@@ -22,7 +22,7 @@ import javax.swing.JPanel;//JPanel: 부품을 담는 판
 import javax.swing.JScrollPane;//JScrollPane: 스크롤 영역
 import javax.swing.JTextArea;//JTextArea: 여러 줄 입력칸
 import javax.swing.Timer;//Timer: 정해진 간격마다 실행하는 스윙 타이머
-import teamproject.common.LoginUser;//DB·공통 담당 LoginUser 클래스를 쓰려고 가져옴
+import teamproject.login.LoginUser;//로그인 담당 LoginUser 클래스를 쓰려고 가져옴
 
 public class BoardPanel extends JPanel {//JPanel을 상속한 아이디어 보드 화면
 

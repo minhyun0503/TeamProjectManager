@@ -20,7 +20,7 @@ import javax.swing.JTextArea;//JTextArea: 여러 줄 입력칸
 import javax.swing.Timer;//Timer: 정해진 간격마다 실행하는 스윙 타이머
 import javax.swing.event.DocumentEvent;//DocumentEvent: 글자 변경 이벤트
 import javax.swing.event.DocumentListener;//DocumentListener: 글자 변경을 감지하는 인터페이스
-import teamproject.common.LoginUser;//DB·공통 담당 LoginUser 클래스를 쓰려고 가져옴
+import teamproject.login.LoginUser;//로그인 담당 LoginUser 클래스를 쓰려고 가져옴
 
 public class MemoPanel extends JPanel {//팀 메모장 화면
 
