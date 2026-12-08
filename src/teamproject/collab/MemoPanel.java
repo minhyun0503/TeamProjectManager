@@ -7,8 +7,6 @@ import java.awt.event.ActionEvent;//ActionEvent: 버튼 클릭 이벤트
 import java.awt.event.ActionListener;//ActionListener: 버튼 클릭을 감지하는 인터페이스
 import java.sql.Connection;//Connection: DB 연결 객체
 import java.sql.SQLException;//SQLException: DB 관련 오류
-import java.text.SimpleDateFormat;//SimpleDateFormat: 날짜를 글자로 바꾸는 클래스
-import java.util.Date;//Date: 날짜 값
 
 import javax.swing.BorderFactory;//BorderFactory: 테두리·여백 만들기
 import javax.swing.JButton;//JButton: 버튼
@@ -22,17 +20,19 @@ import javax.swing.event.DocumentEvent;//DocumentEvent: 글자 변경 이벤트
 import javax.swing.event.DocumentListener;//DocumentListener: 글자 변경을 감지하는 인터페이스
 import teamproject.common.LoginUser;//DB·공통 담당 LoginUser 클래스를 쓰려고 가져옴
 
-public class MemoPanel extends JPanel {//팀 메모장 화면
+public class MemoPanel extends JPanel implements ActionListener, DocumentListener {//JPanel을 상속하고 버튼·글자 변경 인터페이스 2개를 구현한 팀 메모장 화면
 
     private static final int SYNC_MILLIS = 3000; //동기화 간격 설정
 
-    private final Connection conn;//DB연결
-    private final int teamId;//팀번호
+    private Connection conn;//DB연결
+    private int teamId;//팀번호
 
     private JTextArea memoArea;//메모장 공간
     private JLabel statusLabel;//저장 상태를 보관할 라벨
     private JLabel lastEditLabel;//마지막 수정시기를 보관할 라벨
     private Timer syncTimer;//3초마다 sync()호출
+    private JButton saveButton;//지금 저장 버튼 (actionPerformed에서 비교하려고 필드로 둠)
+    private JButton reloadButton;//새로고침 버튼
 
     private int myVersion = 0; //본인이 마지막으로 불러온 메모장 번호
     private boolean changed = false;//저장하지 않은 수정 내용이 있는지
@@ -64,44 +64,51 @@ public class MemoPanel extends JPanel {//팀 메모장 화면
         labelPanel.add(lastEditLabel);//수정자 글자 추가
 
         JPanel buttonPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT));//오른쪽 정렬 버튼 패널
-        JButton saveButton = new JButton("지금 저장");//지금 저장 버튼
-        JButton reloadButton = new JButton("새로고침");//새로고침 버튼
-        buttonPanel.add(saveButton);//saveButton를 buttonPanel에 추가
-        buttonPanel.add(reloadButton);//reloadButton를 buttonPanel에 추가
+        saveButton = new JButton("지금 저장");//지금 저장 버튼
+        reloadButton = new JButton("새로고침");//새로고침 버튼
+        buttonPanel.add(saveButton);//saveButton을 buttonPanel에 추가
+        buttonPanel.add(reloadButton);//reloadButton을 buttonPanel에 추가
 
         bottomPanel.add(labelPanel, BorderLayout.WEST);//labelPanel를 왼쪽에 붙임
         bottomPanel.add(buttonPanel, BorderLayout.EAST);//buttonPanel를 오른쪽에 붙임
         add(bottomPanel, BorderLayout.SOUTH);//bottomPanel를 아래쪽에 붙임
 
-        memoArea.getDocument().addDocumentListener(new DocumentListener() {//글자 변경 리스너 등록 (익명 클래스)
-            public void insertUpdate(DocumentEvent e) { markChanged(); }//글자가 들어오면 수정 표시
-            public void removeUpdate(DocumentEvent e) { markChanged(); }//글자가 지워지면 수정 표시
-            public void changedUpdate(DocumentEvent e) { markChanged(); }//글자 모양이 바뀌면 수정 표시
-        });
-
-        saveButton.addActionListener(new ActionListener() {//저장 버튼 리스너 (익명 클래스)
-            @Override//부모 클래스(인터페이스)의 메서드를 다시 정의
-            public void actionPerformed(ActionEvent e) {//버튼을 누르면 자동 호출
-                sync();//바로 저장/동기화
-            }
-        });
-        reloadButton.addActionListener(new ActionListener() {//새로고침 버튼 리스너 (익명 클래스)
-            @Override//부모 클래스(인터페이스)의 메서드를 다시 정의
-            public void actionPerformed(ActionEvent e) {//버튼을 누르면 자동 호출
-                reload();//다시 불러오기
-            }
-        });
+        memoArea.getDocument().addDocumentListener(this);//글자가 바뀌면 이 객체의 insertUpdate() 등이 호출되도록 등록
+        saveButton.addActionListener(this);//버튼을 누르면 이 객체의 actionPerformed()가 호출되도록 등록
+        reloadButton.addActionListener(this);//버튼을 누르면 이 객체의 actionPerformed()가 호출되도록 등록
 
         reload();//처음 한 번 불러오기
-        syncTimer = new Timer(SYNC_MILLIS, new ActionListener() {//3초 타이머 생성 (익명 클래스)
-            @Override//부모 클래스(인터페이스)의 메서드를 다시 정의
-            public void actionPerformed(ActionEvent e) {//3초마다 자동 호출
-                if (isShowing()) {//이 탭이 화면에 보일 때만
-                    sync();//저장/동기화
-                }
-            }
-        });
+        syncTimer = new Timer(SYNC_MILLIS, this);//3초 타이머 생성 (3초마다 이 객체의 actionPerformed() 호출)
         syncTimer.start();//타이머 시작
+    }
+
+    @Override//ActionListener 인터페이스의 메서드를 구현
+    public void actionPerformed(ActionEvent e) {//버튼을 누르거나 타이머 시간이 되면 자동 호출
+        Object source = e.getSource();//이벤트를 보낸 객체
+        if (source == saveButton) {//지금 저장 버튼이면
+            sync();//바로 저장/동기화
+        } else if (source == reloadButton) {//새로고침 버튼이면
+            reload();//다시 불러오기
+        } else if (source == syncTimer) {//3초 타이머면
+            if (isShowing()) {//이 탭이 화면에 보일 때만
+                sync();//저장/동기화
+            }
+        }
+    }
+
+    @Override//DocumentListener 인터페이스의 메서드를 구현
+    public void insertUpdate(DocumentEvent e) {//글자가 들어오면 자동 호출
+        markChanged();//수정 표시
+    }
+
+    @Override//DocumentListener 인터페이스의 메서드를 구현
+    public void removeUpdate(DocumentEvent e) {//글자가 지워지면 자동 호출
+        markChanged();//수정 표시
+    }
+
+    @Override//DocumentListener 인터페이스의 메서드를 구현
+    public void changedUpdate(DocumentEvent e) {//글자 모양이 바뀌면 자동 호출
+        markChanged();//수정 표시
     }
 
     private void markChanged() {//사용자가 글을 바꿨을 때 메서드
@@ -118,7 +125,7 @@ public class MemoPanel extends JPanel {//팀 메모장 화면
             return;//끝냄
         }
         try {//오류가 날 수 있는 코드 시작
-            MemoDAO.MemoInfo memo = MemoDAO.loadMemo(conn, teamId);//DB에서 메모 읽기
+            MemoInfo memo = MemoDAO.loadMemo(conn, teamId);//DB에서 메모 읽기
             showMemo(memo);//화면에 보여 주기
             statusLabel.setText("최신 내용입니다");//상태 글자
         } catch (SQLException e) {//DB 오류가 나면 여기로 옴
@@ -145,15 +152,15 @@ public class MemoPanel extends JPanel {//팀 메모장 화면
         if (saved) {//저장 성공이면
             myVersion++;//DB 번호도 1 올라갔으므로 나도 맞춘다
             changed = false;//수정 표시 지우기
-            statusLabel.setText("저장됨 (" + formatTime(new Date()) + ")");//저장 시각 표시
-            lastEditLabel.setText("마지막 수정: " + LoginUser.getName() + " · " + formatTime(new Date()));//마지막 수정자를 나로 표시
+            statusLabel.setText("저장됨 (" + TimeText.nowTime() + ")");//저장 시각 표시 (시:분:초)
+            lastEditLabel.setText("마지막 수정: " + LoginUser.getName() + " · " + TimeText.now().substring(5, 19));//마지막 수정자를 나로 표시 (지금 시각 중 월-일 시:분:초 부분)
         } else {//위 조건이 아니면
             handleConflict(text);//실패: 다른 팀원이 먼저 저장함 → 충돌 처리
         }
     }
 
     private void checkOtherChanges() throws SQLException {//팀원이 바꿨는지 확인하는 메서드
-        MemoDAO.MemoInfo memo = MemoDAO.loadMemo(conn, teamId);//DB에서 메모 읽기
+        MemoInfo memo = MemoDAO.loadMemo(conn, teamId);//DB에서 메모 읽기
 
         if (memo.getVersion() != myVersion) {//번호가 내 번호와 다르면
             showMemo(memo);//새 내용 보여 주기
@@ -164,7 +171,7 @@ public class MemoPanel extends JPanel {//팀 메모장 화면
     private void handleConflict(String myText) throws SQLException {//저장 충돌 처리 메서드
         syncTimer.stop();//물어보는 동안 타이머가 또 실행되지 않게 잠시 멈춤
 
-        MemoDAO.MemoInfo latest = MemoDAO.loadMemo(conn, teamId);//최신 메모 읽기
+        MemoInfo latest = MemoDAO.loadMemo(conn, teamId);//최신 메모 읽기
         String who = (latest.getUpdatedByName() == null) ? "다른 팀원" : latest.getUpdatedByName();//먼저 저장한 사람 이름 (없으면 '다른 팀원')
 
         String[] options = {"내 내용으로 덮어쓰기", "팀원 내용 불러오기"};//선택 버튼 글자 2개
@@ -193,7 +200,7 @@ public class MemoPanel extends JPanel {//팀 메모장 화면
         syncTimer.start();//타이머 다시 시작
     }
 
-    private void showMemo(MemoDAO.MemoInfo memo) {//메모를 화면에 보여 주는 메서드
+    private void showMemo(MemoInfo memo) {//메모를 화면에 보여 주는 메서드
         int caret = memoArea.getCaretPosition();//커서 위치 기억
 
         loading = true;//아래 setText는 사용자 입력이 아님
@@ -209,11 +216,7 @@ public class MemoPanel extends JPanel {//팀 메모장 화면
             lastEditLabel.setText("아직 저장된 메모가 없습니다");//안내 글자
         } else {//위 조건이 아니면
             String who = (memo.getUpdatedByName() == null) ? "알 수 없음" : memo.getUpdatedByName();//저장한 사람 이름 (없으면 '알 수 없음')
-            lastEditLabel.setText("마지막 수정: " + who + " · " + formatTime(memo.getUpdatedAt()));//마지막 수정자와 시각 표시
+            lastEditLabel.setText("마지막 수정: " + who + " · " + TimeText.monthDayTime(memo.getUpdatedAt()));//마지막 수정자와 시각 표시 (월-일 시:분:초)
         }
-    }
-
-    private String formatTime(Date date) {//날짜를 글자로 바꾸는 메서드
-        return new SimpleDateFormat("MM-dd HH:mm:ss").format(date);//월-일 시:분:초 모양으로
     }
 }

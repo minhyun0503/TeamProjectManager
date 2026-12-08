@@ -10,8 +10,6 @@ import java.awt.event.ActionEvent;//ActionEvent: 버튼 클릭 이벤트
 import java.awt.event.ActionListener;//ActionListener: 버튼 클릭을 감지하는 인터페이스
 import java.sql.Connection;//Connection: DB 연결 객체
 import java.sql.SQLException;//SQLException: DB 관련 오류
-import java.time.LocalDate;//LocalDate: 날짜(년-월-일)
-import java.time.YearMonth;//YearMonth: 년-월 (한 달)
 import java.util.ArrayList;//ArrayList: 크기가 늘어나는 목록
 import java.util.List;//List: 목록 인터페이스
 
@@ -22,34 +20,42 @@ import javax.swing.JOptionPane;//JOptionPane: 팝업 창
 import javax.swing.JPanel;//JPanel: 부품을 담는 판
 import javax.swing.SwingConstants;//SwingConstants: 글자 정렬 상수
 
-public class SchedulePanel extends JPanel {//JPanel을 상속한 일정(달력) 화면
+public class SchedulePanel extends JPanel implements ActionListener {//JPanel을 상속하고 버튼 클릭 인터페이스를 구현한 일정(달력) 화면
 
     private static final int MAX_LINES = 3;//한 칸에 보여줄 최대 항목 수 (넘으면 "외 N개")
+    private static final int[] DAYS_OF_MONTH = {31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31};//1~12월의 날 수 (2월은 평년 기준)
 
     private static final String COLOR_TASK = "#1565C0";//업무 마감 (할 일·진행 중): 파랑
     private static final String COLOR_DONE = "#9E9E9E";//완료한 업무: 회색
     private static final String COLOR_OVERDUE = "#D32F2F";//마감 지난 미완료 업무: 빨강
 
-    private final Connection conn;//DB 연결
-    private final int teamId;//팀 번호
+    private Connection conn;//DB 연결
+    private int teamId;//팀 번호
 
-    private YearMonth currentMonth;//지금 보고 있는 달
+    private int year;//지금 보고 있는 연도
+    private int month;//지금 보고 있는 달 (1~12)
+    private List<CalendarItem> monthItems = new ArrayList<>();//지금 보고 있는 달의 업무 마감 목록
+
     private JLabel monthLabel;//"2026년 12월" 글자
     private JPanel dayGrid;//날짜 칸들이 들어가는 격자 판
+    private JButton prevButton;//이전 달 버튼 (actionPerformed에서 비교하려고 필드로 둠)
+    private JButton nextButton;//다음 달 버튼
+    private JButton todayButton;//오늘 버튼
+    private JButton refreshButton;//새로고침 버튼
 
     public SchedulePanel(Connection conn, int teamId) {//일정(달력) 화면 생성자
         this.conn = conn;//받은 DB 연결을 필드에 저장
         this.teamId = teamId;//받은 팀 번호를 필드에 저장
-        this.currentMonth = YearMonth.now();//처음에는 이번 달
+        goToThisMonth();//처음에는 이번 달
 
         setLayout(new BorderLayout(5, 5));//바깥 배치 (간격 5)
         setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));//가장자리 여백 10
 
         JPanel topPanel = new JPanel(new FlowLayout(FlowLayout.CENTER));//가운데 정렬 패널
-        JButton prevButton = new JButton("◀ 이전 달");//이전 달 버튼
-        JButton nextButton = new JButton("다음 달 ▶");//다음 달 버튼
-        JButton todayButton = new JButton("오늘");//이번 달로 돌아가는 버튼
-        JButton refreshButton = new JButton("새로고침");//다시 읽기 버튼
+        prevButton = new JButton("◀ 이전 달");//이전 달 버튼
+        nextButton = new JButton("다음 달 ▶");//다음 달 버튼
+        todayButton = new JButton("오늘");//이번 달로 돌아가는 버튼
+        refreshButton = new JButton("새로고침");//다시 읽기 버튼
         monthLabel = new JLabel();//년·월 글자 (reload에서 채움)
         monthLabel.setFont(new Font("맑은 고딕", Font.BOLD, 16));//글꼴: 맑은 고딕, 굵게, 16
         topPanel.add(prevButton);//이전 달 버튼 추가
@@ -85,65 +91,69 @@ public class SchedulePanel extends JPanel {//JPanel을 상속한 일정(달력) 
                 + "&nbsp;&nbsp;·&nbsp;&nbsp;날짜를 누르면 자세히 보여줍니다</html>");//색 설명 글자
         add(legend, BorderLayout.SOUTH);//아래쪽에 붙임
 
-        prevButton.addActionListener(new ActionListener() {//이전 달 버튼 리스너 (익명 클래스)
-            @Override//부모 클래스(인터페이스)의 메서드를 다시 정의
-            public void actionPerformed(ActionEvent e) {//버튼을 누르면 자동 호출
-                currentMonth = currentMonth.minusMonths(1);//한 달 전으로
-                reload();//달력 다시 그리기
-            }
-        });
-        nextButton.addActionListener(new ActionListener() {//다음 달 버튼 리스너 (익명 클래스)
-            @Override//부모 클래스(인터페이스)의 메서드를 다시 정의
-            public void actionPerformed(ActionEvent e) {//버튼을 누르면 자동 호출
-                currentMonth = currentMonth.plusMonths(1);//한 달 뒤로
-                reload();//달력 다시 그리기
-            }
-        });
-        todayButton.addActionListener(new ActionListener() {//오늘 버튼 리스너 (익명 클래스)
-            @Override//부모 클래스(인터페이스)의 메서드를 다시 정의
-            public void actionPerformed(ActionEvent e) {//버튼을 누르면 자동 호출
-                currentMonth = YearMonth.now();//이번 달로
-                reload();//달력 다시 그리기
-            }
-        });
-        refreshButton.addActionListener(new ActionListener() {//새로고침 버튼 리스너 (익명 클래스)
-            @Override//부모 클래스(인터페이스)의 메서드를 다시 정의
-            public void actionPerformed(ActionEvent e) {//버튼을 누르면 자동 호출
-                reload();//달력 다시 그리기 (업무가 바뀌었을 때)
-            }
-        });
+        prevButton.addActionListener(this);//버튼을 누르면 이 객체의 actionPerformed()가 호출되도록 등록
+        nextButton.addActionListener(this);//버튼을 누르면 이 객체의 actionPerformed()가 호출되도록 등록
+        todayButton.addActionListener(this);//버튼을 누르면 이 객체의 actionPerformed()가 호출되도록 등록
+        refreshButton.addActionListener(this);//버튼을 누르면 이 객체의 actionPerformed()가 호출되도록 등록
 
         reload();//처음 달력 그리기
     }
 
-    public void reload() {//달력 다시 그리는 메서드
-        LocalDate first = currentMonth.atDay(1);//이번 달 1일
-        LocalDate last = currentMonth.atEndOfMonth();//이번 달 마지막 날
+    @Override//ActionListener 인터페이스의 메서드를 구현
+    public void actionPerformed(ActionEvent e) {//버튼을 누르면 자동 호출
+        Object source = e.getSource();//누른 버튼 객체
+        if (source == prevButton) {//이전 달 버튼이면
+            month--;//한 달 전으로
+            if (month < 1) {//1월보다 앞이면
+                month = 12;//12월로
+                year--;//작년
+            }
+            reload();//달력 다시 그리기
+        } else if (source == nextButton) {//다음 달 버튼이면
+            month++;//한 달 뒤로
+            if (month > 12) {//12월을 넘으면
+                month = 1;//1월로
+                year++;//내년
+            }
+            reload();//달력 다시 그리기
+        } else if (source == todayButton) {//오늘 버튼이면
+            goToThisMonth();//이번 달로
+            reload();//달력 다시 그리기
+        } else if (source == refreshButton) {//새로고침 버튼이면
+            reload();//달력 다시 그리기 (업무가 바뀌었을 때)
+        } else {//그 밖에는 날짜 칸 버튼 (actionCommand에 날짜 숫자를 넣어 둠)
+            int day = Integer.parseInt(e.getActionCommand());//"8" → 8 (Wrapper 클래스로 글자를 정수로)
+            showDayDetail(day);//그날 항목 팝업
+        }
+    }
 
-        List<ScheduleDAO.CalendarItem> items;//이번 달 업무 마감 목록
+    public void reload() {//달력 다시 그리는 메서드
+        int lastDay = lengthOfMonth(year, month);//이번 달 마지막 날 (28~31)
+        String first = TimeText.makeDate(year, month, 1);//이번 달 1일 글자
+        String last = TimeText.makeDate(year, month, lastDay);//이번 달 마지막 날 글자
+
         try {//오류가 날 수 있는 코드 시작
-            items = ScheduleDAO.loadMonthItems(conn, teamId, first, last);//DB에서 읽기
+            monthItems = ScheduleDAO.loadMonthItems(conn, teamId, first, last);//DB에서 이번 달 업무 마감 읽기
         } catch (SQLException e) {//DB 오류가 나면 여기로 옴
             JOptionPane.showMessageDialog(this, "달력 불러오기 실패: " + e.getMessage());//실패 안내 팝업
             return;//달력을 그리지 않고 끝냄
         }
 
-        monthLabel.setText(currentMonth.getYear() + "년 " + currentMonth.getMonthValue() + "월");//년·월 글자
+        monthLabel.setText(year + "년 " + month + "월");//년·월 글자
 
         dayGrid.removeAll();//기존 칸 모두 지우기
 
-        int blank = first.getDayOfWeek().getValue() % 7;//1일 앞 빈칸 수
+        int blank = dayOfWeek(year, month, 1);//1일의 요일 번호 (0=일 ~ 6=토) = 1일 앞 빈칸 수
         for (int i = 0; i < blank; i++) {//빈칸 수만큼
             dayGrid.add(new JLabel(""));//빈 칸 추가
         }
 
-        for (int day = 1; day <= currentMonth.lengthOfMonth(); day++) {//1일부터 마지막 날까지
-            LocalDate date = currentMonth.atDay(day);//이 칸의 날짜
-            List<ScheduleDAO.CalendarItem> dayItems = itemsOf(items, date);//이 날짜의 항목만 골라냄
-            dayGrid.add(makeDayButton(date, dayItems));//날짜 칸(버튼) 추가
+        for (int day = 1; day <= lastDay; day++) {//1일부터 마지막 날까지
+            int week = (blank + day - 1) % 7;//이 칸의 요일 번호 (0=일 ~ 6=토)
+            dayGrid.add(makeDayButton(day, week));//날짜 칸(버튼) 추가
         }
 
-        int used = blank + currentMonth.lengthOfMonth();//지금까지 채운 칸 수
+        int used = blank + lastDay;//지금까지 채운 칸 수
         for (int i = used; i < 42; i++) {//6주(42칸)를 다 채울 때까지
             dayGrid.add(new JLabel(""));//빈 칸 추가 (달마다 칸 크기가 같게)
         }
@@ -152,34 +162,70 @@ public class SchedulePanel extends JPanel {//JPanel을 상속한 일정(달력) 
         dayGrid.repaint();//화면 다시 그리기
     }
 
-    private List<ScheduleDAO.CalendarItem> itemsOf(List<ScheduleDAO.CalendarItem> items, LocalDate date) {//날짜별 항목 고르기
-        List<ScheduleDAO.CalendarItem> result = new ArrayList<>();//결과 목록
-        for (ScheduleDAO.CalendarItem item : items) {//항목을 하나씩 확인
-            if (item.getDate().isEqual(date)) {//날짜가 같으면
+    private void goToThisMonth() {//오늘 날짜로 year·month를 맞추는 메서드
+        String today = TimeText.today();//오늘 날짜 글자 (예: "2026-12-08")
+        year = Integer.parseInt(today.substring(0, 4));//앞 4글자 "2026" → 2026
+        month = Integer.parseInt(today.substring(5, 7));//5~6번째 글자 "12" → 12
+    }
+
+    private boolean isLeapYear(int y) {//윤년인지 확인하는 메서드
+        return (y % 4 == 0 && y % 100 != 0) || y % 400 == 0;//4로 나눠지고 100으로 안 나눠지거나, 400으로 나눠지면 윤년
+    }
+
+    private int lengthOfMonth(int y, int m) {//그 달의 날 수를 돌려주는 메서드
+        if (m == 2 && isLeapYear(y)) {//윤년의 2월이면
+            return 29;//29일
+        }
+        return DAYS_OF_MONTH[m - 1];//배열에서 꺼냄 (1월은 0번 칸)
+    }
+
+    private int dayOfWeek(int y, int m, int d) {//요일 번호를 계산하는 메서드 (0=일, 1=월, … 6=토)
+        int total = 0;//1년 1월 1일부터 센 날 수
+        for (int i = 1; i < y; i++) {//작년까지 한 해씩
+            if (isLeapYear(i)) {//윤년이면
+                total += 366;//366일
+            } else {//평년이면
+                total += 365;//365일
+            }
+        }
+        for (int i = 1; i < m; i++) {//올해 지난달까지 한 달씩
+            total += lengthOfMonth(y, i);//그 달의 날 수를 더함
+        }
+        total += d;//이번 달 날짜를 더함
+        return total % 7;//1년 1월 1일이 월요일이라서 7로 나눈 나머지가 곧 요일 번호
+    }
+
+    private List<CalendarItem> itemsOf(int day) {//그날 마감인 항목만 골라내는 메서드
+        String date = TimeText.makeDate(year, month, day);//그날 날짜 글자
+        List<CalendarItem> result = new ArrayList<>();//결과 목록
+        for (CalendarItem item : monthItems) {//이번 달 항목을 하나씩 확인
+            if (item.getDate().equals(date)) {//날짜 글자가 같으면
                 result.add(item);//결과에 추가
             }
         }
         return result;//골라낸 목록 반환
     }
 
-    private JButton makeDayButton(LocalDate date, List<ScheduleDAO.CalendarItem> dayItems) {//날짜 칸 생성
+    private JButton makeDayButton(int day, int week) {//날짜 칸 버튼을 만드는 메서드
+        List<CalendarItem> dayItems = itemsOf(day);//이 날짜의 항목
+
         String dayColor = "#000000";//기본 검정
-        if (date.getDayOfWeek().getValue() == 7) {//일요일
+        if (week == 0) {//일요일
             dayColor = "#D32F2F";//빨강
-        } else if (date.getDayOfWeek().getValue() == 6) {//토요일
+        } else if (week == 6) {//토요일
             dayColor = "#1565C0";//파랑
         }
 
-        StringBuilder html = new StringBuilder("<html>");//HTML 글자를 이어 붙일 상자
-        html.append("<b><font color='").append(dayColor).append("'>")//굵은 날짜 숫자 시작
-                .append(date.getDayOfMonth()).append("</font></b>");//날짜 숫자
+        StringBuffer html = new StringBuffer("<html>");//HTML 글자를 이어 붙일 StringBuffer
+        html.append("<b><font color='").append(dayColor).append("'>");//굵은 날짜 숫자 시작
+        html.append(day).append("</font></b>");//날짜 숫자
 
         for (int i = 0; i < dayItems.size() && i < MAX_LINES; i++) {//최대 3개까지
-            ScheduleDAO.CalendarItem item = dayItems.get(i);//i번째 항목
-            html.append("<br><font color='").append(colorOf(item)).append("'>")//줄바꿈 + 색 지정
-                    .append("• ")//앞에 점
-                    .append(escape(shorten(item.getTitle())))//항목 제목 (짧게)
-                    .append("</font>");//색 끝
+            CalendarItem item = dayItems.get(i);//i번째 항목
+            html.append("<br><font color='").append(colorOf(item)).append("'>");//줄바꿈 + 색 지정
+            html.append("• ");//앞에 점
+            html.append(escape(shorten(item.getTitle())));//항목 제목 (짧게)
+            html.append("</font>");//색 끝
         }
         if (dayItems.size() > MAX_LINES) {//3개를 넘으면
             html.append("<br>외 ").append(dayItems.size() - MAX_LINES).append("개");//나머지 개수 표시
@@ -194,32 +240,31 @@ public class SchedulePanel extends JPanel {//JPanel을 상속한 일정(달력) 
         button.setFocusPainted(false);//클릭 후 테두리 점선 없애기
         button.setBackground(Color.WHITE);//기본 흰 배경
 
-        if (date.isEqual(LocalDate.now())) {//오늘 칸이면
+        if (TimeText.makeDate(year, month, day).equals(TimeText.today())) {//오늘 칸이면
             button.setBackground(new Color(255, 249, 196));//연한 노랑 배경
             button.setBorder(BorderFactory.createLineBorder(new Color(255, 160, 0), 2));//주황 테두리
         }
 
-        button.addActionListener(new ActionListener() {//날짜 칸 클릭 리스너 (익명 클래스)
-            @Override//부모 클래스(인터페이스)의 메서드를 다시 정의
-            public void actionPerformed(ActionEvent e) {//버튼을 누르면 자동 호출
-                showDayDetail(date, dayItems);//그날 항목 팝업
-            }
-        });
+        button.setActionCommand("" + day);//누른 칸이 며칠인지 알 수 있게 날짜 숫자를 글자로 넣어 둠
+        button.addActionListener(this);//버튼을 누르면 이 객체의 actionPerformed()가 호출되도록 등록
         return button;//완성된 날짜 칸 반환
     }
 
-    private void showDayDetail(LocalDate date, List<ScheduleDAO.CalendarItem> dayItems) {//하루 상세 팝업
+    private void showDayDetail(int day) {//하루 상세 팝업 메서드
+        String date = TimeText.makeDate(year, month, day);//그날 날짜 글자
+        List<CalendarItem> dayItems = itemsOf(day);//그날 항목
+
         if (dayItems.isEmpty()) {//항목이 없으면
             JOptionPane.showMessageDialog(this, date + "\n이날 마감인 업무가 없습니다.");//안내
             return;//끝냄
         }
 
-        StringBuilder text = new StringBuilder();//팝업 글자를 이어 붙일 상자
+        StringBuffer text = new StringBuffer();//팝업 글자를 이어 붙일 StringBuffer
         text.append(date).append("\n\n");//첫 줄: 날짜
-        for (ScheduleDAO.CalendarItem item : dayItems) {//항목을 하나씩
-            text.append("• ").append(item.getTitle())//업무명
-                    .append("  ·  담당: ").append(item.getAssigneeName())//담당자
-                    .append("  ·  상태: ").append(item.getStatus());//상태
+        for (CalendarItem item : dayItems) {//항목을 하나씩
+            text.append("• ").append(item.getTitle());//업무명
+            text.append("  ·  담당: ").append(item.getAssigneeName());//담당자
+            text.append("  ·  상태: ").append(item.getStatus());//상태
             if (item.isOverdue()) {//마감이 지났으면
                 text.append("  (마감 지남)");//지연 표시
             }
@@ -229,7 +274,7 @@ public class SchedulePanel extends JPanel {//JPanel을 상속한 일정(달력) 
                 JOptionPane.PLAIN_MESSAGE);//아이콘 없음
     }
 
-    private String colorOf(ScheduleDAO.CalendarItem item) {//항목 색 고르기
+    private String colorOf(CalendarItem item) {//항목 색 고르기
         if ("완료".equals(item.getStatus())) {//완료한 업무
             return COLOR_DONE;//회색
         }

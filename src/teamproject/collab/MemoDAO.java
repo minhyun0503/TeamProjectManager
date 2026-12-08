@@ -4,29 +4,9 @@ import java.sql.Connection;//Connection: DB 연결 객체
 import java.sql.PreparedStatement;//PreparedStatement: ?를 채워 SQL을 실행하는 객체
 import java.sql.ResultSet;//ResultSet: SELECT 조회 결과
 import java.sql.SQLException;//SQLException: DB 관련 오류
-import java.sql.Timestamp;//Timestamp: 날짜+시각 값
 import java.sql.Types;//Types: SQL 자료형 상수(setNull에 사용)
 
 public class MemoDAO {//팀 메모장 DAO
-
-    public static class MemoInfo {//메모 하나를 담는 클래스 (MemoDAO.MemoInfo)
-        private final String content;//메모 내용
-        private final int version;//저장할 때마다 1씩 올라가는 번호
-        private final String updatedByName;//마지막으로 저장한 사람 이름 (없으면 null)
-        private final Timestamp updatedAt;//마지막 저장 시각 (없으면 null)
-
-        public MemoInfo(String content, int version, String updatedByName, Timestamp updatedAt) {//생성자: 내용·번호·저장자·시각을 받아 저장
-            this.content = content;//받은 내용를 필드에 저장
-            this.version = version;//받은 메모 번호(version)를 필드에 저장
-            this.updatedByName = updatedByName;//받은 마지막 수정자 이름를 필드에 저장
-            this.updatedAt = updatedAt;//받은 수정 시각를 필드에 저장
-        }
-
-        public String getContent() { return content; }//내용 값을 돌려주는 getter
-        public int getVersion() { return version; }//메모 번호(version) 값을 돌려주는 getter
-        public String getUpdatedByName() { return updatedByName; }//마지막 수정자 이름 값을 돌려주는 getter
-        public Timestamp getUpdatedAt() { return updatedAt; }//수정 시각 값을 돌려주는 getter
-    }
 
     public static MemoInfo loadMemo(Connection conn, int teamId) throws SQLException {//팀 메모를 읽는 메서드
 

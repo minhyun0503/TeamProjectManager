@@ -9,31 +9,7 @@ import java.util.List;//List: 목록 인터페이스
 
 public class KanbanDAO {//칸반 카드 읽기 DAO
 
-    public static class Card {//카드 한 장을 담는 클래스 (KanbanDAO.Card)
-        private final int taskId;//업무 번호
-        private final String title;//업무명
-        private final String assigneeName;//담당자 이름
-        private final String dueDate;//마감일 글자
-        private final String status;//상태
-
-        public Card(int taskId, String title, String assigneeName, String dueDate, String status) {//카드 생성자: 값 5개를 받아 저장
-            this.taskId = taskId;//받은 업무 번호를 필드에 저장
-            this.title = title;//받은 제목를 필드에 저장
-            this.assigneeName = assigneeName;//받은 담당자 이름를 필드에 저장
-            this.dueDate = dueDate;//받은 마감일를 필드에 저장
-            this.status = status;//받은 상태를 필드에 저장
-        }
-
-        public int getTaskId() { return taskId; }//업무 번호 값을 돌려주는 getter
-        public String getStatus() { return status; }//상태 값을 돌려주는 getter
-
-        @Override//부모 클래스(인터페이스)의 메서드를 다시 정의
-        public String toString() {//JList가 목록에 보여 줄 글자
-            return "[" + dueDate + "] " + title + " - " + assigneeName;//[마감일] 업무명 - 담당자
-        }
-    }
-
-    public static List<Card> loadCards(Connection conn, int teamId) throws SQLException {//팀 업무를 카드 목록으로 읽는 메서드
+    public static List<KanbanCard> loadCards(Connection conn, int teamId) throws SQLException {//팀 업무를 카드 목록으로 읽는 메서드
 
         String sql = "SELECT t.task_id, t.title, u.name, t.due_date, t.status"//가져올 칸: 번호·업무명·담당자 이름·마감일·상태
                 + " FROM tasks t"//tasks 표에서
@@ -41,7 +17,7 @@ public class KanbanDAO {//칸반 카드 읽기 DAO
                 + " WHERE t.team_id = ?"//이 팀 업무만
                 + " ORDER BY t.due_date, t.task_id";//마감일 순 정렬
 
-        List<Card> cards = new ArrayList<>();//카드를 담을 빈 목록
+        List<KanbanCard> cards = new ArrayList<>();//카드를 담을 빈 목록
 
         PreparedStatement pstmt = null;//pstmt: finally에서 닫으려고 try 밖에 선언
         ResultSet rs = null;//rs: finally에서 닫으려고 try 밖에 선언
@@ -51,11 +27,11 @@ public class KanbanDAO {//칸반 카드 읽기 DAO
 
             rs = pstmt.executeQuery();//SELECT 실행, 결과 받기
             while (rs.next()) {//조회 결과를 한 줄씩 읽는다
-                cards.add(new Card(//한 줄로 Card 객체를 만들어 목록에 추가
+                cards.add(new KanbanCard(//한 줄로 KanbanCard 객체를 만들어 목록에 추가
                         rs.getInt("task_id"),//조회 결과에서 task_id 칸 값
                         rs.getString("title"),//조회 결과에서 title 칸 값
                         rs.getString("name"),//조회 결과에서 name 칸 값
-                        rs.getDate("due_date").toString(),//조회 결과에서 due_date 칸 값 (글자로 변환)
+                        rs.getString("due_date"),//조회 결과에서 due_date 칸 값 (날짜를 글자로 받음)
                         rs.getString("status")));//조회 결과에서 status 칸 값
             }
         } finally {//오류가 나도 반드시 실행되는 부분

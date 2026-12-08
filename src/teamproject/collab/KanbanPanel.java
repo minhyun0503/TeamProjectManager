@@ -25,17 +25,21 @@ import javax.swing.event.ListSelectionEvent;//ListSelectionEvent: 목록 선택 
 import javax.swing.event.ListSelectionListener;//ListSelectionListener: 목록 선택을 감지하는 인터페이스
 import teamproject.task.TaskDAO;//업무 관리 담당 TaskDAO 클래스를 쓰려고 가져옴
 
-public class KanbanPanel extends JPanel {//JPanel을 상속한 칸반 보드 화면
+public class KanbanPanel extends JPanel implements ActionListener, ListSelectionListener {//JPanel을 상속하고 버튼·목록 선택 인터페이스 2개를 구현한 칸반 보드 화면
 
-    private final Connection conn;//DB 연결
-    private final int teamId;//팀 번호
+    private Connection conn;//DB 연결
+    private int teamId;//팀 번호
 
-    private final List<DefaultListModel<KanbanDAO.Card>> models = new ArrayList<>();//칸별 데이터
-    private final List<JList<KanbanDAO.Card>> lists = new ArrayList<>();//칸별 목록 화면
-    private final JLabel[] countLabels = new JLabel[3];//칸 제목
+    private List<DefaultListModel<KanbanCard>> models = new ArrayList<>();//칸별 데이터
+    private List<JList<KanbanCard>> lists = new ArrayList<>();//칸별 목록 화면
+    private JLabel[] countLabels = new JLabel[3];//칸 제목
+
+    private JButton prevButton;//이전 단계 버튼 (actionPerformed에서 비교하려고 필드로 둠)
+    private JButton nextButton;//다음 단계 버튼
+    private JButton refreshButton;//새로고침 버튼
 
     public KanbanPanel(Connection conn, int teamId) {//칸반 보드 생성자
-        this.conn = conn;//받은 DB 연결를 필드에 저장
+        this.conn = conn;//받은 DB 연결을 필드에 저장
         this.teamId = teamId;//받은 팀 번호를 필드에 저장
 
         setLayout(new BorderLayout(5, 5));//바깥 배치: 위·가운데·아래 (간격 5)
@@ -43,7 +47,7 @@ public class KanbanPanel extends JPanel {//JPanel을 상속한 칸반 보드 화
 
         JLabel titleLabel = new JLabel("칸반 보드  ·  업무를 상태별로 한눈에 보고 단계를 옮깁니다");//위쪽 제목 글자
         titleLabel.setFont(new Font("맑은 고딕", Font.BOLD, 15));//글꼴: 맑은 고딕, 굵게, 15
-        add(titleLabel, BorderLayout.NORTH);//titleLabel를 위쪽에 붙임
+        add(titleLabel, BorderLayout.NORTH);//titleLabel을 위쪽에 붙임
 
         JPanel columnsPanel = new JPanel(new GridLayout(1, 3, 10, 10));//1줄 3칸 격자 (칸 3개를 가로로)
         Color[] headerColors = {//칸 제목 배경색 3개
@@ -53,23 +57,14 @@ public class KanbanPanel extends JPanel {//JPanel을 상속한 칸반 보드 화
         };
 
         for (int i = 0; i < 3; i++) {//칸 3개를 반복해서 만듦
-            DefaultListModel<KanbanDAO.Card> model = new DefaultListModel<>();//이 칸의 카드 데이터
-            JList<KanbanDAO.Card> list = new JList<>(model);//데이터를 보여 주는 목록 화면
+            DefaultListModel<KanbanCard> model = new DefaultListModel<>();//이 칸의 카드 데이터
+            JList<KanbanCard> list = new JList<>(model);//데이터를 보여 주는 목록 화면
             list.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);//카드는 한 번에 하나만 선택
             list.setFont(new Font("맑은 고딕", Font.PLAIN, 13));//목록 글꼴
             list.setFixedCellHeight(28);//카드 한 줄 높이
+            list.addListSelectionListener(this);//선택이 바뀌면 이 객체의 valueChanged()가 호출되도록 등록
             models.add(model);//데이터를 목록에 보관
             lists.add(list);//목록 화면을 목록에 보관
-
-            final int columnIndex = i;//익명 클래스 안에서 쓰려면 바뀌지 않는 변수여야 함
-            list.addListSelectionListener(new ListSelectionListener() {//카드 선택이 바뀌면 실행할 리스너 (익명 클래스)
-                @Override//부모 클래스(인터페이스)의 메서드를 다시 정의
-                public void valueChanged(ListSelectionEvent e) {//선택이 바뀌면 자동 호출
-                    if (!e.getValueIsAdjusting() && list.getSelectedIndex() != -1) {//선택이 끝났고 실제로 고른 카드가 있으면
-                        clearOtherSelections(columnIndex);//다른 칸 선택 지우기
-                    }
-                }
-            });
 
             countLabels[i] = new JLabel(TaskDAO.STATUS_LIST[i], JLabel.CENTER);//[업무 관리 담당] TaskDAO.STATUS_LIST로 칸 제목 글자 생성
             countLabels[i].setOpaque(true);//배경색이 보이도록
@@ -81,50 +76,60 @@ public class KanbanPanel extends JPanel {//JPanel을 상속한 칸반 보드 화
             columnPanel.setBorder(BorderFactory.createLineBorder(headerColors[i].darker()));//칸 테두리 (제목색보다 진하게)
             columnPanel.add(countLabels[i], BorderLayout.NORTH);//위쪽에 칸 제목
             columnPanel.add(new JScrollPane(list), BorderLayout.CENTER);//가운데에 스크롤되는 목록
-            columnsPanel.add(columnPanel);//columnPanel를 columnsPanel에 추가
+            columnsPanel.add(columnPanel);//columnPanel을 columnsPanel에 추가
         }
-        add(columnsPanel, BorderLayout.CENTER);//columnsPanel를 가운데에 붙임
+        add(columnsPanel, BorderLayout.CENTER);//columnsPanel을 가운데에 붙임
 
         JPanel buttonPanel = new JPanel(new FlowLayout(FlowLayout.CENTER));//버튼을 가운데 정렬로 놓을 패널
-        JButton prevButton = new JButton("← 이전 단계");//이전 단계 버튼
-        JButton nextButton = new JButton("다음 단계 →");//다음 단계 버튼
-        JButton refreshButton = new JButton("새로고침");//새로고침 버튼
-        buttonPanel.add(prevButton);//prevButton를 buttonPanel에 추가
-        buttonPanel.add(nextButton);//nextButton를 buttonPanel에 추가
-        buttonPanel.add(refreshButton);//refreshButton를 buttonPanel에 추가
-        add(buttonPanel, BorderLayout.SOUTH);//buttonPanel를 아래쪽에 붙임
+        prevButton = new JButton("← 이전 단계");//이전 단계 버튼
+        nextButton = new JButton("다음 단계 →");//다음 단계 버튼
+        refreshButton = new JButton("새로고침");//새로고침 버튼
+        buttonPanel.add(prevButton);//prevButton을 buttonPanel에 추가
+        buttonPanel.add(nextButton);//nextButton을 buttonPanel에 추가
+        buttonPanel.add(refreshButton);//refreshButton을 buttonPanel에 추가
+        add(buttonPanel, BorderLayout.SOUTH);//buttonPanel을 아래쪽에 붙임
 
-        prevButton.addActionListener(new ActionListener() {//이전 단계 버튼 리스너 (익명 클래스)
-            @Override//부모 클래스(인터페이스)의 메서드를 다시 정의
-            public void actionPerformed(ActionEvent e) {//버튼을 누르면 자동 호출
-                moveSelected(-1);//왼쪽 칸으로
-            }
-        });
-        nextButton.addActionListener(new ActionListener() {//다음 단계 버튼 리스너 (익명 클래스)
-            @Override//부모 클래스(인터페이스)의 메서드를 다시 정의
-            public void actionPerformed(ActionEvent e) {//버튼을 누르면 자동 호출
-                moveSelected(1);//오른쪽 칸으로
-            }
-        });
-        refreshButton.addActionListener(new ActionListener() {//새로고침 버튼 리스너 (익명 클래스)
-            @Override//부모 클래스(인터페이스)의 메서드를 다시 정의
-            public void actionPerformed(ActionEvent e) {//버튼을 누르면 자동 호출
-                reload();//카드 다시 읽기
-            }
-        });
+        prevButton.addActionListener(this);//버튼을 누르면 이 객체의 actionPerformed()가 호출되도록 등록
+        nextButton.addActionListener(this);//버튼을 누르면 이 객체의 actionPerformed()가 호출되도록 등록
+        refreshButton.addActionListener(this);//버튼을 누르면 이 객체의 actionPerformed()가 호출되도록 등록
 
         reload();//처음 카드 채우기
     }
 
+    @Override//ActionListener 인터페이스의 메서드를 구현
+    public void actionPerformed(ActionEvent e) {//버튼을 누르면 자동 호출
+        Object source = e.getSource();//누른 버튼 객체
+        if (source == prevButton) {//이전 단계 버튼이면
+            moveSelected(-1);//왼쪽 칸으로
+        } else if (source == nextButton) {//다음 단계 버튼이면
+            moveSelected(1);//오른쪽 칸으로
+        } else if (source == refreshButton) {//새로고침 버튼이면
+            reload();//카드 다시 읽기
+        }
+    }
+
+    @Override//ListSelectionListener 인터페이스의 메서드를 구현
+    public void valueChanged(ListSelectionEvent e) {//카드 선택이 바뀌면 자동 호출
+        if (e.getValueIsAdjusting()) {//아직 선택하는 중이면 (마우스를 누르고 있는 중)
+            return;//선택이 끝날 때까지 기다림
+        }
+        for (int i = 0; i < 3; i++) {//칸 3개를 차례로 보며
+            JList<KanbanCard> list = lists.get(i);//i번째 칸의 목록
+            if (e.getSource() == list && list.getSelectedIndex() != -1) {//이벤트가 난 목록이고 실제로 고른 카드가 있으면
+                clearOtherSelections(i);//다른 칸 선택 지우기
+            }
+        }
+    }
+
     public void reload() {//카드를 다시 읽어 칸에 나눠 담는 메서드
         try {//오류가 날 수 있는 코드 시작
-            List<KanbanDAO.Card> cards = KanbanDAO.loadCards(conn, teamId);//DB에서 카드 목록 읽기 (KanbanDAO.loadCards)
+            List<KanbanCard> cards = KanbanDAO.loadCards(conn, teamId);//DB에서 카드 목록 읽기 (KanbanDAO.loadCards)
 
             for (int i = 0; i < 3; i++) {//칸 3개를
                 models.get(i).clear();//비움
             }
 
-            for (KanbanDAO.Card card : cards) {//카드를 하나씩 꺼내서
+            for (KanbanCard card : cards) {//카드를 하나씩 꺼내서
                 int column = columnOf(card.getStatus());//상태 글자 → 칸 번호
                 models.get(column).addElement(card);//그 칸에 카드 추가
             }
@@ -149,9 +154,9 @@ public class KanbanPanel extends JPanel {//JPanel을 상속한 칸반 보드 화
 
     private void moveSelected(int direction) {//선택한 카드를 옆 칸으로 옮기는 메서드 (-1 왼쪽, +1 오른쪽)
         for (int i = 0; i < 3; i++) {//칸 3개를 차례로 보며
-            KanbanDAO.Card card = lists.get(i).getSelectedValue();//이 칸에서 선택된 카드
+            KanbanCard card = lists.get(i).getSelectedValue();//이 칸에서 선택된 카드
             if (card == null) {//선택된 카드가 없으면
-                continue;//이 칸에는 선택된 카드가 없음
+                continue;//다음 칸으로
             }
 
             int target = i + direction;//옮길 칸 번호
@@ -182,7 +187,7 @@ public class KanbanPanel extends JPanel {//JPanel을 상속한 칸반 보드 화
     }
 
     private void selectCard(int column, int taskId) {//지정한 칸에서 업무 번호로 카드를 선택하는 메서드
-        DefaultListModel<KanbanDAO.Card> model = models.get(column);//그 칸의 카드 데이터
+        DefaultListModel<KanbanCard> model = models.get(column);//그 칸의 카드 데이터
         for (int i = 0; i < model.size(); i++) {//카드를 하나씩 보며
             if (model.get(i).getTaskId() == taskId) {//업무 번호가 같으면
                 lists.get(column).setSelectedIndex(i);//그 카드 선택

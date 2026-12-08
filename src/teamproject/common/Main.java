@@ -1,11 +1,9 @@
 package teamproject.common;//이 파일이 속한 패키지
 
 import java.sql.Connection;//DB연결을 나타내는 인터페이스
-import java.sql.DriverManager;//DriverManager: DB 연결을 만들어 주는 클래스
 import java.sql.SQLException;//SQLException: DB 관련 오류
 import javax.swing.JOptionPane;//JOptionPane: 팝업 창
 
-import java.util.Arrays;//자바 배열관련
 import java.util.TimeZone;//TimeZone: 시간대
 import javax.swing.JPasswordField;//입력한 문자를 화면에서 가려주는 비밀번호 입력 컴포넌트
 import teamproject.login.LoginFrame;//로그인·팀원 관리 담당 LoginFrame 클래스를 쓰려고 가져옴
@@ -32,7 +30,9 @@ public class Main {//프로그램 시작 클래스
     	 
     	  char[] passwordChars = passwordField.getPassword();//입력한 비밀번호를 char 배열로 꺼냄
           String password = new String(passwordChars);//문자열로 변환
-          Arrays.fill(passwordChars, '\0');//보안을 위해 사용이끝난 passwordChars 문자배열을 \0으로 덮어씀.
+          for (int i = 0; i < passwordChars.length; i++) {//보안을 위해 다 쓴 passwordChars 배열을 한 칸씩
+              passwordChars[i] = '\0';//\0(빈 문자)으로 덮어씀
+          }
     	 
           try {//오류가 날 수 있는 코드 시작
               Connection conn = DB_connection.getConnection(password);//DB_connection 클래스의 정적메서드 호출

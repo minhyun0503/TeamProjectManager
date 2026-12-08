@@ -5,52 +5,11 @@ import java.sql.PreparedStatement;//PreparedStatement: ?를 채워 SQL을 실행
 import java.sql.ResultSet;//ResultSet: SELECT 조회 결과
 import java.sql.SQLException;//SQLException: DB 관련 오류
 import java.sql.Statement;//Statement: 고정된 SQL을 실행하는 객체
-import java.sql.Timestamp;//Timestamp: 날짜+시각 값
 import java.sql.Types;//Types: SQL 자료형 상수(setNull에 사용)
 import java.util.ArrayList;//ArrayList: 크기가 늘어나는 목록
 import java.util.List;//List: 목록 인터페이스
 
 public class PageDAO {//문서 페이지 DAO
-
-    public static class PageItem {//목록에 보여 줄 페이지 (번호+제목)
-        private final int pageId;//페이지 번호
-        private final String title;//제목
-
-        public PageItem(int pageId, String title) {//생성자: 번호와 제목 저장
-            this.pageId = pageId;//받은 페이지 번호를 필드에 저장
-            this.title = title;//받은 제목를 필드에 저장
-        }
-
-        public int getPageId() { return pageId; }//페이지 번호 값을 돌려주는 getter
-
-        @Override//부모 클래스(인터페이스)의 메서드를 다시 정의
-        public String toString() {//JList가 목록에 보여 줄 글자
-            return title;//제목을 보여 줌
-        }
-    }
-
-    public static class PageInfo {//페이지 하나의 전체 내용
-        private final int pageId;//페이지 번호
-        private final String title;//제목
-        private final String content;//본문
-        private final String updatedByName;//마지막 수정자 이름
-        private final Timestamp updatedAt;//마지막 수정 시각
-
-        public PageInfo(int pageId, String title, String content,//생성자: 값 5개를 받아 저장
-                        String updatedByName, Timestamp updatedAt) {//수정자와 수정 시각
-            this.pageId = pageId;//받은 페이지 번호를 필드에 저장
-            this.title = title;//받은 제목를 필드에 저장
-            this.content = content;//받은 내용를 필드에 저장
-            this.updatedByName = updatedByName;//받은 마지막 수정자 이름를 필드에 저장
-            this.updatedAt = updatedAt;//받은 수정 시각를 필드에 저장
-        }
-
-        public int getPageId() { return pageId; }//페이지 번호 값을 돌려주는 getter
-        public String getTitle() { return title; }//제목 값을 돌려주는 getter
-        public String getContent() { return content; }//내용 값을 돌려주는 getter
-        public String getUpdatedByName() { return updatedByName; }//마지막 수정자 이름 값을 돌려주는 getter
-        public Timestamp getUpdatedAt() { return updatedAt; }//수정 시각 값을 돌려주는 getter
-    }
 
     public static List<PageItem> listPages(Connection conn, int teamId) throws SQLException {//팀 페이지 목록을 읽는 메서드
 

@@ -9,24 +9,6 @@ import java.util.List;//List: 목록 인터페이스
 
 public class TeamDAO {//팀 DAO
 
-    public static class TeamInfo {//팀 하나를 담는 클래스 (TeamDAO.TeamInfo)
-        private final int teamId;//팀 번호
-        private final String teamName;//팀 이름
-
-        public TeamInfo(int teamId, String teamName) {//생성자: 값 2개를 받아 저장
-            this.teamId = teamId;//받은 팀 번호를 필드에 저장
-            this.teamName = teamName;//받은 팀 이름을 필드에 저장
-        }
-
-        public int getTeamId() { return teamId; }//팀 번호를 돌려주는 getter
-        public String getTeamName() { return teamName; }//팀 이름을 돌려주는 getter
-
-        @Override//부모 클래스(인터페이스)의 메서드를 다시 정의
-        public String toString() {//선택창이 목록에 보여 줄 글자
-            return teamName + " (" + teamId + "번 팀)";//예) 자바프로그래밍 3조 (1번 팀)
-        }
-    }
-
     public static List<TeamInfo> findMyTeams(Connection conn, int userId) throws SQLException {//내 팀 목록 읽기
 
         String sql = "SELECT t.team_id, t.team_name"//가져올 칸: 팀 번호·팀 이름
@@ -88,30 +70,29 @@ public class TeamDAO {//팀 DAO
         String memberSql = "INSERT INTO team_members (team_id, user_id, role) VALUES (?, ?, '팀장')";//③ 소속 INSERT
 
         boolean originalAutoCommit = conn.getAutoCommit();//원래 자동 저장 설정 기억
+        boolean success = false;//3개 INSERT가 모두 끝났는지 (끝까지 가야 true)
+        PreparedStatement pstmt = null;//pstmt: finally에서 닫으려고 try 밖에 선언
         try {//오류가 날 수 있는 코드 시작
             conn.setAutoCommit(false);//자동 저장 끄기 (트랜잭션 시작)
 
             int userId = insertUser(conn, loginId, password, name);//① 계정 INSERT → 새 사용자 번호
             int teamId = insertTeam(conn, teamName, description, userId);//② 팀 INSERT → 새 팀 번호 (팀장 = 방금 만든 사용자)
 
-            PreparedStatement pstmt = null;//pstmt: finally에서 닫으려고 try 밖에 선언
-            try {//오류가 날 수 있는 코드 시작
-                pstmt = conn.prepareStatement(memberSql);//③ 소속 SQL 준비
-                pstmt.setInt(1, teamId);//1번째 ?에 새 팀 번호
-                pstmt.setInt(2, userId);//2번째 ?에 새 사용자 번호
-                pstmt.executeUpdate();//INSERT 실행
-            } finally {//오류가 나도 반드시 실행되는 부분
-                if (pstmt != null) {//pstmt를 만들었을 때만 닫음
-                    pstmt.close();//다 쓴 pstmt 닫기
-                }
-            }
+            pstmt = conn.prepareStatement(memberSql);//③ 소속 SQL 준비
+            pstmt.setInt(1, teamId);//1번째 ?에 새 팀 번호
+            pstmt.setInt(2, userId);//2번째 ?에 새 사용자 번호
+            pstmt.executeUpdate();//INSERT 실행
 
             conn.commit();//3개 모두 성공 → 한 번에 저장
+            success = true;//성공 표시
             return teamId;//새 팀 번호 반환
-        } catch (SQLException e) {//하나라도 실패하면 여기로 옴
-            conn.rollback();//지금까지 넣은 것 전부 취소
-            throw e;//오류는 화면(TeamCreateDialog)으로 넘겨서 안내
-        } finally {//오류가 나도 반드시 실행되는 부분
+        } finally {//오류가 나도 반드시 실행되는 부분 (오류는 throws로 TeamCreateDialog에 넘어감)
+            if (pstmt != null) {//pstmt를 만들었을 때만 닫음
+                pstmt.close();//다 쓴 pstmt 닫기
+            }
+            if (!success) {//중간에 실패했으면
+                conn.rollback();//지금까지 넣은 것 전부 취소
+            }
             conn.setAutoCommit(originalAutoCommit);//자동 저장 설정을 원래대로
         }
     }
