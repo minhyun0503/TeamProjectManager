@@ -30,8 +30,8 @@ public class KanbanPanel extends JPanel implements ActionListener, ListSelection
     private Connection conn;//DB 연결
     private int teamId;//팀 번호
 
-    private List<DefaultListModel<KanbanCard>> models = new ArrayList<>();//칸별 데이터
-    private List<JList<KanbanCard>> lists = new ArrayList<>();//칸별 목록 화면
+    private List<DefaultListModel<TaskCard>> models = new ArrayList<>();//칸별 데이터
+    private List<JList<TaskCard>> lists = new ArrayList<>();//칸별 목록 화면
     private JLabel[] countLabels = new JLabel[TaskDAO.STATUS_LIST.length];//칸 제목 (상태 개수만큼)
 
     private JButton prevButton;//이전 단계 버튼 (actionPerformed에서 비교하려고 필드로 둠)
@@ -57,8 +57,8 @@ public class KanbanPanel extends JPanel implements ActionListener, ListSelection
         };
 
         for (int i = 0; i < TaskDAO.STATUS_LIST.length; i++) {//상태 개수만큼 칸을 반복해서 만듦
-            DefaultListModel<KanbanCard> model = new DefaultListModel<>();//이 칸의 카드 데이터
-            JList<KanbanCard> list = new JList<>(model);//데이터를 보여 주는 목록 화면
+            DefaultListModel<TaskCard> model = new DefaultListModel<>();//이 칸의 카드 데이터
+            JList<TaskCard> list = new JList<>(model);//데이터를 보여 주는 목록 화면
             list.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);//카드는 한 번에 하나만 선택
             list.setFont(new Font("맑은 고딕", Font.PLAIN, 13));//목록 글꼴
             list.setFixedCellHeight(28);//카드 한 줄 높이
@@ -114,7 +114,7 @@ public class KanbanPanel extends JPanel implements ActionListener, ListSelection
             return;//선택이 끝날 때까지 기다림
         }
         for (int i = 0; i < lists.size(); i++) {//칸을 차례로 보며
-            JList<KanbanCard> list = lists.get(i);//i번째 칸의 목록
+            JList<TaskCard> list = lists.get(i);//i번째 칸의 목록
             if (e.getSource() == list && list.getSelectedIndex() != -1) {//이벤트가 난 목록이고 실제로 고른 카드가 있으면
                 clearOtherSelections(i);//다른 칸 선택 지우기
             }
@@ -123,13 +123,13 @@ public class KanbanPanel extends JPanel implements ActionListener, ListSelection
 
     public void reload() {//카드를 다시 읽어 칸에 나눠 담는 메서드
         try {//오류가 날 수 있는 코드 시작
-            List<KanbanCard> cards = KanbanDAO.loadCards(conn, teamId);//DB에서 카드 목록 읽기 (KanbanDAO.loadCards)
+            List<TaskCard> cards = KanbanDAO.loadCards(conn, teamId);//DB에서 카드 목록 읽기 (KanbanDAO.loadCards)
 
             for (int i = 0; i < lists.size(); i++) {//칸 개수만큼
                 models.get(i).clear();//비움
             }
 
-            for (KanbanCard card : cards) {//카드를 하나씩 꺼내서
+            for (TaskCard card : cards) {//카드를 하나씩 꺼내서
                 int column = columnOf(card.getStatus());//상태 글자 → 칸 번호
                 models.get(column).addElement(card);//그 칸에 카드 추가
             }
@@ -154,7 +154,7 @@ public class KanbanPanel extends JPanel implements ActionListener, ListSelection
 
     private void moveSelected(int direction) {//선택한 카드를 옆 칸으로 옮기는 메서드 (-1 왼쪽, +1 오른쪽)
         for (int i = 0; i < lists.size(); i++) {//칸을 차례로 보며
-            KanbanCard card = lists.get(i).getSelectedValue();//이 칸에서 선택된 카드
+            TaskCard card = lists.get(i).getSelectedValue();//이 칸에서 선택된 카드
             if (card == null) {//선택된 카드가 없으면
                 continue;//다음 칸으로
             }
@@ -187,7 +187,7 @@ public class KanbanPanel extends JPanel implements ActionListener, ListSelection
     }
 
     private void selectCard(int column, int taskId) {//지정한 칸에서 업무 번호로 카드를 선택하는 메서드
-        DefaultListModel<KanbanCard> model = models.get(column);//그 칸의 카드 데이터
+        DefaultListModel<TaskCard> model = models.get(column);//그 칸의 카드 데이터
         for (int i = 0; i < model.size(); i++) {//카드를 하나씩 보며
             if (model.get(i).getTaskId() == taskId) {//업무 번호가 같으면
                 lists.get(column).setSelectedIndex(i);//그 카드 선택

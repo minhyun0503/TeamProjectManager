@@ -4,7 +4,7 @@ import java.sql.Connection;//Connection: DB 연결 객체
 import java.sql.PreparedStatement;//PreparedStatement: ?를 채워 SQL을 실행하는 객체
 import java.sql.ResultSet;//ResultSet: SELECT 조회 결과
 import java.sql.SQLException;//SQLException: DB 관련 오류
-import java.sql.Types;//Types: SQL 자료형 상수(setNull에 사용)
+import teamproject.common.DBUtil;//DB·공통 담당 DBUtil 클래스를 쓰려고 가져옴
 
 public class MemoDAO {//팀 메모장 DAO
 
@@ -31,12 +31,7 @@ public class MemoDAO {//팀 메모장 DAO
                         rs.getString("name"), rs.getTimestamp("updated_at"));//저장자 이름과 저장 시각
             }
         } finally {//오류가 나도 반드시 실행되는 부분
-            if (rs != null) {//rs를 만들었을 때만 닫음
-                rs.close();//다 쓴 rs 닫기
-            }
-            if (pstmt != null) {//pstmt를 만들었을 때만 닫음
-                pstmt.close();//다 쓴 pstmt 닫기
-            }
+            DBUtil.close(rs, pstmt);//다 쓴 rs·pstmt 닫기 (DBUtil)
         }
 
         String insertSql = "INSERT IGNORE INTO team_memo (team_id, content, version) VALUES (?, '', 0)";//메모가 없으면 빈 메모를 만드는 SQL (중복이면 무시)
@@ -46,9 +41,7 @@ public class MemoDAO {//팀 메모장 DAO
             insertPstmt.setInt(1, teamId);//1번째 ?에 팀 번호 넣기
             insertPstmt.executeUpdate();//INSERT/UPDATE/DELETE 실행
         } finally {//오류가 나도 반드시 실행되는 부분
-            if (insertPstmt != null) {//insertPstmt를 만들었을 때만 닫음
-                insertPstmt.close();//다 쓴 insertPstmt 닫기
-            }
+            DBUtil.close(null, insertPstmt);//다 쓴 insertPstmt 닫기 (DBUtil)
         }
         return new MemoInfo("", 0, null, null);//빈 메모 객체 반환
     }
@@ -64,18 +57,12 @@ public class MemoDAO {//팀 메모장 DAO
         try {//오류가 날 수 있는 코드 시작
             pstmt = conn.prepareStatement(sql);//sql를 실행할 준비
             pstmt.setString(1, content);//1번째 ?에 내용 넣기
-            if (userId > 0) {//로그인 정보가 있으면
-                pstmt.setInt(2, userId);//2번째 ?에 사용자 번호 넣기
-            } else {//위 조건이 아니면
-                pstmt.setNull(2, Types.INTEGER);//로그인 정보가 없으면 작성자를 비워 둔다
-            }
+            DBUtil.setUserOrNull(pstmt, 2, userId);//2번째 ?에 사용자 번호 (로그인 정보가 없으면 NULL)
             pstmt.setInt(3, teamId);//3번째 ?에 팀 번호 넣기
             pstmt.setInt(4, myVersion);//4번째 ?에 myVersion 넣기
             return pstmt.executeUpdate() == 1;//executeUpdate(): 바뀐 줄 수를 돌려준다
         } finally {//오류가 나도 반드시 실행되는 부분
-            if (pstmt != null) {//pstmt를 만들었을 때만 닫음
-                pstmt.close();//다 쓴 pstmt 닫기
-            }
+            DBUtil.close(null, pstmt);//다 쓴 pstmt 닫기 (DBUtil)
         }
     }
 }

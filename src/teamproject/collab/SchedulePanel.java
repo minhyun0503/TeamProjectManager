@@ -39,7 +39,7 @@ public class SchedulePanel extends JPanel implements ActionListener {//JPanel을
 
     private YearMonth currentMonth;//지금 보고 있는 달
     private Map<JButton, LocalDate> dayButtons = new HashMap<>();//날짜 칸 버튼 → 그 칸의 날짜 (어느 날을 눌렀는지 찾을 때 씀)
-    private List<CalendarItem> monthItems = new ArrayList<>();//지금 보고 있는 달의 업무 마감 목록
+    private List<TaskCard> teamTasks = new ArrayList<>();//팀 업무 목록 (마감일로 날짜 칸에 나눠 표시)
 
     private JLabel monthLabel;//"2026년 12월" 글자
     private JPanel dayGrid;//날짜 칸들이 들어가는 격자 판
@@ -126,10 +126,9 @@ public class SchedulePanel extends JPanel implements ActionListener {//JPanel을
 
     public void reload() {//달력 다시 그리는 메서드
         LocalDate first = currentMonth.atDay(1);//이번 달 1일
-        LocalDate last = currentMonth.atEndOfMonth();//이번 달 마지막 날 (윤년 2월 29일도 알아서 계산)
 
         try {//오류가 날 수 있는 코드 시작
-            monthItems = ScheduleDAO.loadMonthItems(conn, teamId, first, last);//DB에서 이번 달 업무 마감 읽기
+            teamTasks = KanbanDAO.loadCards(conn, teamId);//DB에서 팀 업무 읽기 (칸반과 같은 메서드, 날짜별로는 itemsOf에서 골라냄)
         } catch (SQLException e) {//DB 오류가 나면 여기로 옴
             JOptionPane.showMessageDialog(this, "달력 불러오기 실패: " + e.getMessage());//실패 안내 팝업
             return;//달력을 그리지 않고 끝냄
@@ -158,10 +157,10 @@ public class SchedulePanel extends JPanel implements ActionListener {//JPanel을
         dayGrid.repaint();//화면 다시 그리기
     }
 
-    private List<CalendarItem> itemsOf(LocalDate date) {//그날 마감인 항목만 골라내는 메서드
-        List<CalendarItem> result = new ArrayList<>();//결과 목록
-        for (CalendarItem item : monthItems) {//이번 달 항목을 하나씩 확인
-            if (item.getDate().isEqual(date)) {//날짜가 같으면
+    private List<TaskCard> itemsOf(LocalDate date) {//그날 마감인 항목만 골라내는 메서드
+        List<TaskCard> result = new ArrayList<>();//결과 목록
+        for (TaskCard item : teamTasks) {//팀 업무를 하나씩 확인
+            if (item.getDueDate().isEqual(date)) {//날짜가 같으면
                 result.add(item);//결과에 추가
             }
         }
@@ -169,7 +168,7 @@ public class SchedulePanel extends JPanel implements ActionListener {//JPanel을
     }
 
     private JButton makeDayButton(LocalDate date) {//날짜 칸 버튼을 만드는 메서드
-        List<CalendarItem> dayItems = itemsOf(date);//이 날짜의 항목
+        List<TaskCard> dayItems = itemsOf(date);//이 날짜의 항목
 
         String dayColor = "#000000";//기본 검정
         if (date.getDayOfWeek() == DayOfWeek.SUNDAY) {//일요일
@@ -183,7 +182,7 @@ public class SchedulePanel extends JPanel implements ActionListener {//JPanel을
         html.append(date.getDayOfMonth()).append("</font></b>");//날짜 숫자
 
         for (int i = 0; i < dayItems.size() && i < MAX_LINES; i++) {//최대 3개까지
-            CalendarItem item = dayItems.get(i);//i번째 항목
+            TaskCard item = dayItems.get(i);//i번째 항목
             html.append("<br><font color='").append(colorOf(item)).append("'>");//줄바꿈 + 색 지정
             html.append("• ");//앞에 점
             html.append(escape(shorten(item.getTitle())));//항목 제목 (짧게)
@@ -213,7 +212,7 @@ public class SchedulePanel extends JPanel implements ActionListener {//JPanel을
     }
 
     private void showDayDetail(LocalDate date) {//하루 상세 팝업 메서드
-        List<CalendarItem> dayItems = itemsOf(date);//그날 항목
+        List<TaskCard> dayItems = itemsOf(date);//그날 항목
 
         if (dayItems.isEmpty()) {//항목이 없으면
             JOptionPane.showMessageDialog(this, date + "\n이날 마감인 업무가 없습니다.");//안내
@@ -222,7 +221,7 @@ public class SchedulePanel extends JPanel implements ActionListener {//JPanel을
 
         StringBuffer text = new StringBuffer();//팝업 글자를 이어 붙일 StringBuffer
         text.append(date).append("\n\n");//첫 줄: 날짜
-        for (CalendarItem item : dayItems) {//항목을 하나씩
+        for (TaskCard item : dayItems) {//항목을 하나씩
             text.append("• ").append(item.getTitle());//업무명
             text.append("  ·  담당: ").append(item.getAssigneeName());//담당자
             text.append("  ·  상태: ").append(item.getStatus());//상태
@@ -235,7 +234,7 @@ public class SchedulePanel extends JPanel implements ActionListener {//JPanel을
                 JOptionPane.PLAIN_MESSAGE);//아이콘 없음
     }
 
-    private String colorOf(CalendarItem item) {//항목 색 고르기
+    private String colorOf(TaskCard item) {//항목 색 고르기
         if ("완료".equals(item.getStatus())) {//완료한 업무
             return COLOR_DONE;//회색
         }

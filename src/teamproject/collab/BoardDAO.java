@@ -6,6 +6,7 @@ import java.sql.ResultSet;//ResultSet: SELECT 조회 결과
 import java.sql.SQLException;//SQLException: DB 관련 오류
 import java.util.ArrayList;//ArrayList: 크기가 늘어나는 목록
 import java.util.List;//List: 목록 인터페이스
+import teamproject.common.DBUtil;//DB·공통 담당 DBUtil 클래스를 쓰려고 가져옴
 
 public class BoardDAO {//포스트잇 보드 DAO
 
@@ -39,12 +40,7 @@ public class BoardDAO {//포스트잇 보드 DAO
                         rs.getTimestamp("created_at")));//조회 결과에서 created_at 칸 값
             }
         } finally {//오류가 나도 반드시 실행되는 부분
-            if (rs != null) {//rs를 만들었을 때만 닫음
-                rs.close();//다 쓴 rs 닫기
-            }
-            if (pstmt != null) {//pstmt를 만들었을 때만 닫음
-                pstmt.close();//다 쓴 pstmt 닫기
-            }
+            DBUtil.close(rs, pstmt);//다 쓴 rs·pstmt 닫기 (DBUtil)
         }
         return posts;//목록 반환
     }
@@ -63,9 +59,7 @@ public class BoardDAO {//포스트잇 보드 DAO
             pstmt.setString(4, color);//4번째 ?에 색 넣기
             pstmt.executeUpdate();//INSERT/UPDATE/DELETE 실행
         } finally {//오류가 나도 반드시 실행되는 부분
-            if (pstmt != null) {//pstmt를 만들었을 때만 닫음
-                pstmt.close();//다 쓴 pstmt 닫기
-            }
+            DBUtil.close(null, pstmt);//다 쓴 pstmt 닫기 (DBUtil)
         }
     }
 
@@ -79,9 +73,7 @@ public class BoardDAO {//포스트잇 보드 DAO
             pstmt.setInt(1, postId);//1번째 ?에 글 번호 넣기
             pstmt.executeUpdate();//INSERT/UPDATE/DELETE 실행
         } finally {//오류가 나도 반드시 실행되는 부분
-            if (pstmt != null) {//pstmt를 만들었을 때만 닫음
-                pstmt.close();//다 쓴 pstmt 닫기
-            }
+            DBUtil.close(null, pstmt);//다 쓴 pstmt 닫기 (DBUtil)
         }
     }
 
@@ -96,9 +88,7 @@ public class BoardDAO {//포스트잇 보드 DAO
             pstmt.setInt(2, userId);//2번째 ?에 사용자 번호 넣기
             return pstmt.executeUpdate() > 0;//바뀐 줄이 있으면 true
         } finally {//오류가 나도 반드시 실행되는 부분
-            if (pstmt != null) {//pstmt를 만들었을 때만 닫음
-                pstmt.close();//다 쓴 pstmt 닫기
-            }
+            DBUtil.close(null, pstmt);//다 쓴 pstmt 닫기 (DBUtil)
         }
     }
 }
