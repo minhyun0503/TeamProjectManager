@@ -4,6 +4,7 @@ import java.sql.Connection;//Connection: DB 연결 객체
 import java.sql.PreparedStatement;//PreparedStatement: ?를 채워 SQL을 실행하는 객체
 import java.sql.ResultSet;//ResultSet: SELECT 조회 결과
 import java.sql.SQLException;//SQLException: DB 관련 오류
+import java.sql.Timestamp;//Timestamp: 날짜+시각 값
 import java.util.ArrayList;//ArrayList: 크기가 늘어나는 목록
 import java.util.List;//List: 목록 인터페이스
 
@@ -11,7 +12,36 @@ public class BoardDAO {//포스트잇 보드 DAO
 
     public static final String[] COLORS = {"노랑", "분홍", "하늘", "연두"};//색 이름 4개 (선택 상자와 DB 저장값)
 
-    public static List<BoardPost> loadPosts(Connection conn, int teamId) throws SQLException {//팀 포스트잇 목록을 읽는 메서드
+    public static class Post {//포스트잇 한 장을 담는 클래스 (BoardDAO.Post)
+        private final int postId;//글 번호
+        private final int userId;//작성자 번호 (본인 글인지 확인용)
+        private final String writerName;//작성자 이름
+        private final String content;//내용
+        private final String color;//색
+        private final int likes;//좋아요 수
+        private final Timestamp createdAt;//작성 시각
+
+        public Post(int postId, int userId, String writerName, String content,//생성자: 값 7개를 받아 저장
+                    String color, int likes, Timestamp createdAt) {//색·좋아요 수·작성 시각
+            this.postId = postId;//받은 글 번호를 필드에 저장
+            this.userId = userId;//받은 사용자 번호를 필드에 저장
+            this.writerName = writerName;//받은 작성자 이름를 필드에 저장
+            this.content = content;//받은 내용를 필드에 저장
+            this.color = color;//받은 색를 필드에 저장
+            this.likes = likes;//받은 좋아요 수를 필드에 저장
+            this.createdAt = createdAt;//받은 작성 시각를 필드에 저장
+        }
+
+        public int getPostId() { return postId; }//글 번호 값을 돌려주는 getter
+        public int getUserId() { return userId; }//사용자 번호 값을 돌려주는 getter
+        public String getWriterName() { return writerName; }//작성자 이름 값을 돌려주는 getter
+        public String getContent() { return content; }//내용 값을 돌려주는 getter
+        public String getColor() { return color; }//색 값을 돌려주는 getter
+        public int getLikes() { return likes; }//좋아요 수 값을 돌려주는 getter
+        public Timestamp getCreatedAt() { return createdAt; }//작성 시각 값을 돌려주는 getter
+    }
+
+    public static List<Post> loadPosts(Connection conn, int teamId) throws SQLException {//팀 포스트잇 목록을 읽는 메서드
 
         String sql = "SELECT p.post_id, p.user_id, u.name, p.content, p.color, p.likes, p.created_at"//가져올 칸: 번호·작성자·이름·내용·색·좋아요·시각
                 + " FROM board_posts p"//board_posts 표에서
@@ -19,7 +49,7 @@ public class BoardDAO {//포스트잇 보드 DAO
                 + " WHERE p.team_id = ?"//이 팀 글만
                 + " ORDER BY p.post_id DESC";//최신 글 먼저
 
-        List<BoardPost> posts = new ArrayList<>();//포스트잇을 담을 빈 목록
+        List<Post> posts = new ArrayList<>();//포스트잇을 담을 빈 목록
 
         PreparedStatement pstmt = null;//pstmt: finally에서 닫으려고 try 밖에 선언
         ResultSet rs = null;//rs: finally에서 닫으려고 try 밖에 선언
@@ -29,7 +59,7 @@ public class BoardDAO {//포스트잇 보드 DAO
 
             rs = pstmt.executeQuery();//SELECT 실행, 결과 받기
             while (rs.next()) {//결과를 한 줄씩 읽음
-                posts.add(new BoardPost(//한 줄로 BoardPost 객체를 만들어 목록에 추가
+                posts.add(new Post(//한 줄로 Post 객체를 만들어 목록에 추가
                         rs.getInt("post_id"),//조회 결과에서 post_id 칸 값
                         rs.getInt("user_id"),//조회 결과에서 user_id 칸 값
                         rs.getString("name"),//조회 결과에서 name 칸 값

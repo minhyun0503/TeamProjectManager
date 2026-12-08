@@ -7,6 +7,7 @@ import java.awt.event.ActionEvent;//ActionEvent: 버튼 클릭 이벤트
 import java.awt.event.ActionListener;//ActionListener: 버튼 클릭을 감지하는 인터페이스
 import java.sql.Connection;//Connection: DB 연결 객체
 import java.sql.SQLException;//SQLException: DB 관련 오류
+import java.text.SimpleDateFormat;//SimpleDateFormat: 날짜를 글자로 바꾸는 클래스
 import java.time.LocalDate;//LocalDate: 날짜(년-월-일)
 import java.util.List;//List: 목록 인터페이스
 
@@ -28,22 +29,18 @@ import javax.swing.event.ListSelectionEvent;//ListSelectionEvent: 목록 선택 
 import javax.swing.event.ListSelectionListener;//ListSelectionListener: 목록 선택을 감지하는 인터페이스
 import teamproject.common.LoginUser;//DB·공통 담당 LoginUser 클래스를 쓰려고 가져옴
 
-public class PagePanel extends JPanel implements ActionListener, DocumentListener, ListSelectionListener {//JPanel을 상속하고 버튼·글자 변경·목록 선택 인터페이스 3개를 구현한 문서 화면
+public class PagePanel extends JPanel {//JPanel을 상속한 문서 화면
 
     private static final String[] TEMPLATE_NAMES = {"빈 페이지", "회의록", "발표 준비", "할 일 체크리스트"};//새 페이지 서식 이름 4개
 
-    private Connection conn;//DB 연결
-    private int teamId;//팀 번호
+    private final Connection conn;//DB 연결
+    private final int teamId;//팀 번호
 
-    private DefaultListModel<PageItem> listModel;//왼쪽 목록의 데이터
-    private JList<PageItem> pageList;//왼쪽 목록
+    private DefaultListModel<PageDAO.PageItem> listModel;//왼쪽 목록의 데이터
+    private JList<PageDAO.PageItem> pageList;//왼쪽 목록
     private JTextField titleField;//제목 입력칸
     private JTextArea contentArea;//본문 입력칸
     private JLabel infoLabel;//마지막 수정 안내
-    private JButton newButton;//새 페이지 버튼 (actionPerformed에서 비교하려고 필드로 둠)
-    private JButton deleteButton;//삭제 버튼
-    private JButton refreshButton;//새로고침 버튼
-    private JButton saveButton;//저장 버튼
 
     private int currentPageId = 0;//지금 열려 있는 페이지 번호 (0이면 없음)
     private boolean changed = false;//저장하지 않은 수정이 있는지
@@ -63,12 +60,12 @@ public class PagePanel extends JPanel implements ActionListener, DocumentListene
         pageList.setFont(new Font("맑은 고딕", Font.PLAIN, 13));//목록 글꼴
 
         JPanel leftButtons = new JPanel(new FlowLayout(FlowLayout.LEFT));//왼쪽 아래 버튼 패널
-        newButton = new JButton("+ 새 페이지");//새 페이지 버튼
-        deleteButton = new JButton("삭제");//삭제 버튼
-        refreshButton = new JButton("새로고침");//새로고침 버튼
-        leftButtons.add(newButton);//newButton을 leftButtons에 추가
-        leftButtons.add(deleteButton);//deleteButton을 leftButtons에 추가
-        leftButtons.add(refreshButton);//refreshButton을 leftButtons에 추가
+        JButton newButton = new JButton("+ 새 페이지");//새 페이지 버튼
+        JButton deleteButton = new JButton("삭제");//삭제 버튼
+        JButton refreshButton = new JButton("새로고침");//새로고침 버튼
+        leftButtons.add(newButton);//newButton를 leftButtons에 추가
+        leftButtons.add(deleteButton);//deleteButton를 leftButtons에 추가
+        leftButtons.add(refreshButton);//refreshButton를 leftButtons에 추가
 
         JPanel leftPanel = new JPanel(new BorderLayout(5, 5));//왼쪽 전체 패널
         leftPanel.add(new JLabel("페이지 목록"), BorderLayout.NORTH);//위쪽 '페이지 목록' 글자
@@ -83,12 +80,12 @@ public class PagePanel extends JPanel implements ActionListener, DocumentListene
         contentArea.setLineWrap(true);//자동 줄바꿈
         contentArea.setWrapStyleWord(true);//단어 단위로 줄바꿈
 
-        saveButton = new JButton("저장");//저장 버튼
+        JButton saveButton = new JButton("저장");//저장 버튼
         infoLabel = new JLabel("왼쪽에서 페이지를 고르거나 새 페이지를 만드세요.");//안내 글자
 
         JPanel rightBottom = new JPanel(new BorderLayout());//오른쪽 아래 패널
         rightBottom.add(infoLabel, BorderLayout.WEST);//infoLabel를 왼쪽에 붙임
-        rightBottom.add(saveButton, BorderLayout.EAST);//saveButton을 오른쪽에 붙임
+        rightBottom.add(saveButton, BorderLayout.EAST);//saveButton를 오른쪽에 붙임
 
         JPanel rightPanel = new JPanel(new BorderLayout(5, 5));//오른쪽 전체 패널
         rightPanel.add(titleField, BorderLayout.NORTH);//titleField를 위쪽에 붙임
@@ -99,61 +96,59 @@ public class PagePanel extends JPanel implements ActionListener, DocumentListene
         splitPane.setDividerLocation(220);//경계선 위치 220px
         add(splitPane, BorderLayout.CENTER);//splitPane를 가운데에 붙임
 
-        titleField.getDocument().addDocumentListener(this);//제목칸 글자가 바뀌면 이 객체의 insertUpdate() 등이 호출되도록 등록
-        contentArea.getDocument().addDocumentListener(this);//본문칸도 똑같이 등록
-        pageList.addListSelectionListener(this);//목록 선택이 바뀌면 이 객체의 valueChanged()가 호출되도록 등록
-        newButton.addActionListener(this);//버튼을 누르면 이 객체의 actionPerformed()가 호출되도록 등록
-        deleteButton.addActionListener(this);//버튼을 누르면 이 객체의 actionPerformed()가 호출되도록 등록
-        refreshButton.addActionListener(this);//버튼을 누르면 이 객체의 actionPerformed()가 호출되도록 등록
-        saveButton.addActionListener(this);//버튼을 누르면 이 객체의 actionPerformed()가 호출되도록 등록
+        DocumentListener changeListener = new DocumentListener() {//글자 변경 리스너 객체 (익명 클래스)
+            public void insertUpdate(DocumentEvent e) { markChanged(); }//글자가 들어오면 수정 표시
+            public void removeUpdate(DocumentEvent e) { markChanged(); }//글자가 지워지면 수정 표시
+            public void changedUpdate(DocumentEvent e) { markChanged(); }//글자 모양이 바뀌면 수정 표시
+        };
+        titleField.getDocument().addDocumentListener(changeListener);//제목칸에 리스너 연결
+        contentArea.getDocument().addDocumentListener(changeListener);//본문칸에 리스너 연결
+
+        pageList.addListSelectionListener(new ListSelectionListener() {//목록 선택 리스너 (익명 클래스)
+            @Override//부모 클래스(인터페이스)의 메서드를 다시 정의
+            public void valueChanged(ListSelectionEvent e) {//선택이 바뀌면 자동 호출
+                if (!e.getValueIsAdjusting() && !selecting) {//선택이 끝났고 코드가 바꾸는 중이 아니면
+                    openSelectedPage();//고른 페이지 열기
+                }
+            }
+        });
+
+        newButton.addActionListener(new ActionListener() {//새 페이지 버튼 리스너
+            @Override//부모 클래스(인터페이스)의 메서드를 다시 정의
+            public void actionPerformed(ActionEvent e) {//누르면 자동 호출
+                newPage();//새 페이지 만들기
+            }
+        });
+        deleteButton.addActionListener(new ActionListener() {//삭제 버튼 리스너
+            @Override//부모 클래스(인터페이스)의 메서드를 다시 정의
+            public void actionPerformed(ActionEvent e) {//누르면 자동 호출
+                deletePage();//페이지 삭제
+            }
+        });
+        refreshButton.addActionListener(new ActionListener() {//새로고침 버튼 리스너
+            @Override//부모 클래스(인터페이스)의 메서드를 다시 정의
+            public void actionPerformed(ActionEvent e) {//누르면 자동 호출
+                reload();//목록 다시 읽기 (고치는 중인 글은 그대로 두고, 아니면 본문도 최신으로)
+            }
+        });
+        saveButton.addActionListener(new ActionListener() {//저장 버튼 리스너
+            @Override//부모 클래스(인터페이스)의 메서드를 다시 정의
+            public void actionPerformed(ActionEvent e) {//누르면 자동 호출
+                savePage();//페이지 저장
+            }
+        });
 
         setEditorEnabled(false);//처음에는 편집 잠금
         reload();//목록 읽기
     }
 
-    @Override//ActionListener 인터페이스의 메서드를 구현
-    public void actionPerformed(ActionEvent e) {//버튼을 누르면 자동 호출
-        Object source = e.getSource();//누른 버튼 객체
-        if (source == newButton) {//새 페이지 버튼이면
-            newPage();//새 페이지 만들기
-        } else if (source == deleteButton) {//삭제 버튼이면
-            deletePage();//페이지 삭제
-        } else if (source == refreshButton) {//새로고침 버튼이면
-            reload();//목록 다시 읽기 (고치는 중인 글은 그대로 두고, 아니면 본문도 최신으로)
-        } else if (source == saveButton) {//저장 버튼이면
-            savePage();//페이지 저장
-        }
-    }
-
-    @Override//ListSelectionListener 인터페이스의 메서드를 구현
-    public void valueChanged(ListSelectionEvent e) {//목록 선택이 바뀌면 자동 호출
-        if (!e.getValueIsAdjusting() && !selecting) {//선택이 끝났고 코드가 바꾸는 중이 아니면
-            openSelectedPage();//고른 페이지 열기
-        }
-    }
-
-    @Override//DocumentListener 인터페이스의 메서드를 구현
-    public void insertUpdate(DocumentEvent e) {//글자가 들어오면 자동 호출
-        markChanged();//수정 표시
-    }
-
-    @Override//DocumentListener 인터페이스의 메서드를 구현
-    public void removeUpdate(DocumentEvent e) {//글자가 지워지면 자동 호출
-        markChanged();//수정 표시
-    }
-
-    @Override//DocumentListener 인터페이스의 메서드를 구현
-    public void changedUpdate(DocumentEvent e) {//글자 모양이 바뀌면 자동 호출
-        markChanged();//수정 표시
-    }
-
     public void reload() {//페이지 목록을 다시 읽는 메서드
         try {//오류가 날 수 있는 코드 시작
-            List<PageItem> pages = PageDAO.listPages(conn, teamId);//DB에서 목록 읽기
+            List<PageDAO.PageItem> pages = PageDAO.listPages(conn, teamId);//DB에서 목록 읽기
 
             selecting = true;//아래에서 목록을 바꾸는 동안 선택 이벤트 무시
             listModel.clear();//목록 비우기
-            for (PageItem item : pages) {//페이지를 하나씩
+            for (PageDAO.PageItem item : pages) {//페이지를 하나씩
                 listModel.addElement(item);//목록에 추가
             }
             selectInList(currentPageId);//보고 있던 페이지를 다시 선택 표시
@@ -170,7 +165,7 @@ public class PagePanel extends JPanel implements ActionListener, DocumentListene
     }
 
     private void openSelectedPage() {//목록에서 고른 페이지를 여는 메서드
-        PageItem item = pageList.getSelectedValue();//고른 페이지
+        PageDAO.PageItem item = pageList.getSelectedValue();//고른 페이지
         if (item == null || item.getPageId() == currentPageId) {//없거나 이미 열린 페이지면
             return;//끝냄
         }
@@ -187,7 +182,7 @@ public class PagePanel extends JPanel implements ActionListener, DocumentListene
 
     private void openPage(int pageId) {//번호로 페이지를 여는 메서드
         try {//오류가 날 수 있는 코드 시작
-            PageInfo page = PageDAO.findPage(conn, pageId);//DB에서 페이지 읽기
+            PageDAO.PageInfo page = PageDAO.findPage(conn, pageId);//DB에서 페이지 읽기
             if (page == null) {//없으면 (삭제됨)
                 JOptionPane.showMessageDialog(this, "다른 팀원이 삭제한 페이지입니다.");//안내
                 currentPageId = 0;//열린 페이지 없음
@@ -213,7 +208,7 @@ public class PagePanel extends JPanel implements ActionListener, DocumentListene
     }
 
     private void refreshOpenPage() throws SQLException {//열린 페이지를 DB 최신으로 바꾸는 메서드
-        PageInfo page = PageDAO.findPage(conn, currentPageId);//DB에서 다시 읽기
+        PageDAO.PageInfo page = PageDAO.findPage(conn, currentPageId);//DB에서 다시 읽기
         if (page == null) {//삭제됐으면
             clearEditor();//편집 영역 비우기
             JOptionPane.showMessageDialog(this, "보고 있던 페이지를 다른 팀원이 삭제했습니다.");//안내
@@ -280,7 +275,7 @@ public class PagePanel extends JPanel implements ActionListener, DocumentListene
             }
             changed = false;//수정 표시 지우기
             reload();//제목이 바뀌었을 수 있으니 목록도 새로
-            PageInfo page = PageDAO.findPage(conn, currentPageId);//다시 읽기
+            PageDAO.PageInfo page = PageDAO.findPage(conn, currentPageId);//다시 읽기
             if (page != null) {//있으면
                 showInfo(page);//마지막 수정 안내
             }
@@ -366,15 +361,15 @@ public class PagePanel extends JPanel implements ActionListener, DocumentListene
         }
     }
 
-    private void showInfo(PageInfo page) {//마지막 수정 안내 메서드
+    private void showInfo(PageDAO.PageInfo page) {//마지막 수정 안내 메서드
         String who = (page.getUpdatedByName() == null) ? "알 수 없음" : page.getUpdatedByName();//수정자 (없으면 '알 수 없음')
         String when = (page.getUpdatedAt() == null) ? ""//수정 시각 (없으면 빈 글자)
-                : TimeText.dateMinute(page.getUpdatedAt());//연-월-일 시:분 모양
+                : new SimpleDateFormat("yyyy-MM-dd HH:mm").format(page.getUpdatedAt());//연-월-일 시:분 모양
         infoLabel.setText("마지막 수정: " + who + " · " + when);//안내 글자 표시
     }
 
     private String templateText(String templateName) {//서식별 기본 본문 메서드
-        String today = LocalDate.now().toString();//오늘 날짜 글자 (예: 2026-12-08)
+        String today = LocalDate.now().toString();//오늘 날짜 글자
 
         if (templateName.equals("회의록")) {//회의록이면
             return "■ 일시: " + today + "\n"//회의록 본문

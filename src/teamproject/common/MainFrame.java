@@ -20,20 +20,10 @@ import teamproject.collab.PagePanel;//DB·공통 담당(협업) PagePanel 클래
 import teamproject.collab.SchedulePanel;//DB·공통 담당(협업) SchedulePanel 클래스를 쓰려고 가져옴
 import teamproject.task.TaskFrame;//업무 관리 담당 TaskFrame 클래스를 쓰려고 가져옴
 
-public class MainFrame extends JFrame implements ChangeListener {//JFrame을 상속하고 탭 바뀜 감지(ChangeListener) 인터페이스를 구현한 메인 창
+public class MainFrame extends JFrame {//JFrame을 상속한 메인 창
 
     private Connection conn;//DB 연결
     private int teamId;//지금 보고 있는 팀 번호 (chooseTeam()으로 정함)
-
-    private JTabbedPane tabbedPane;//탭 부품 (stateChanged에서도 쓰려고 필드로 둠)
-    private DashboardPanel dashboardPanel;//대시보드 화면
-    private TaskFrame taskFrame;//업무 관리 화면 (만들기에 실패하면 null)
-    private KanbanPanel kanbanPanel;//칸반 보드 화면
-    private SchedulePanel schedulePanel;//일정(달력) 화면
-    private MaterialPanel materialPanel;//자료 관리 화면
-    private MemoPanel memoPanel;//팀 메모장 화면
-    private BoardPanel boardPanel;//아이디어 보드 화면
-    private PagePanel pagePanel;//문서 화면
 
     public MainFrame(Connection conn) {//통합 화면 생성자
         this.conn = conn;//받은 DB 연결를 필드에 저장
@@ -46,22 +36,24 @@ public class MainFrame extends JFrame implements ChangeListener {//JFrame을 상
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);//X를 누르면 프로그램 종료
         setLocationRelativeTo(null);//창을 화면 가운데에 배치
 
-        tabbedPane = new JTabbedPane();//탭 부품 생성
+        JTabbedPane tabbedPane = new JTabbedPane();//탭 부품 생성
 
-        dashboardPanel = new DashboardPanel(conn, teamId);//[자료·대시보드 담당] DashboardPanel 화면 생성
+        DashboardPanel dashboardPanel = new DashboardPanel(conn, teamId);//[자료·대시보드 담당] DashboardPanel 화면 생성
         tabbedPane.addTab("대시보드", dashboardPanel);//대시보드 탭 추가
 
-        taskFrame = null;//업무 화면 (실패하면 null로 남음)
+        TaskFrame taskFrame = null;//업무 화면 변수 (실패하면 null로 남음)
         try {//오류가 날 수 있는 코드 시작
             taskFrame = new TaskFrame(conn, teamId);//[업무 관리 담당] TaskFrame 화면 생성 (팀 번호 전달)
             tabbedPane.addTab("업무 관리", taskFrame.getContentPane());//창 안쪽 내용만 꺼내 탭으로 추가
         } catch (Exception e) {//모든 종류의 오류를 여기서 처리
             e.printStackTrace();//오류 내용을 콘솔에 출력 (이 탭만 빠짐)
         }
-        kanbanPanel = new KanbanPanel(conn, teamId);//칸반 보드 화면 생성
+        final TaskFrame taskTab = taskFrame;//아래 탭 전환 코드에서 쓰려고 final 변수로 담아 둔다
+
+        KanbanPanel kanbanPanel = new KanbanPanel(conn, teamId);//칸반 보드 화면 생성
         tabbedPane.addTab("칸반 보드", kanbanPanel);//칸반 보드 탭 추가
 
-        schedulePanel = new SchedulePanel(conn, teamId);//일정 화면 생성
+        SchedulePanel schedulePanel = new SchedulePanel(conn, teamId);//일정 화면 생성
         tabbedPane.addTab("일정", schedulePanel);//일정 탭 추가
 
         try {//오류가 날 수 있는 코드 시작
@@ -71,48 +63,48 @@ public class MainFrame extends JFrame implements ChangeListener {//JFrame을 상
             e.printStackTrace();//오류 내용을 콘솔에 출력 (이 탭만 빠짐)
         }
 
-        materialPanel = new MaterialPanel(conn, teamId);//[자료·대시보드 담당] MaterialPanel 화면 생성
+        MaterialPanel materialPanel = new MaterialPanel(conn, teamId);//[자료·대시보드 담당] MaterialPanel 화면 생성
         tabbedPane.addTab("자료 관리", materialPanel);//자료 관리 탭 추가
 
-        memoPanel = new MemoPanel(conn, teamId);//팀 메모장 화면 생성
+        MemoPanel memoPanel = new MemoPanel(conn, teamId);//팀 메모장 화면 생성
         tabbedPane.addTab("팀 메모장", memoPanel);//팀 메모장 탭 추가
 
-        boardPanel = new BoardPanel(conn, teamId);//아이디어 보드 화면 생성
+        BoardPanel boardPanel = new BoardPanel(conn, teamId);//아이디어 보드 화면 생성
         tabbedPane.addTab("아이디어 보드", boardPanel);//아이디어 보드 탭 추가
 
-        pagePanel = new PagePanel(conn, teamId);//문서 화면 생성
+        PagePanel pagePanel = new PagePanel(conn, teamId);//문서 화면 생성
         tabbedPane.addTab("문서", pagePanel);//문서 탭 추가
 
-        tabbedPane.addChangeListener(this);//탭이 바뀌면 이 객체의 stateChanged()가 호출되도록 등록
+        tabbedPane.addChangeListener(new ChangeListener() {//탭이 바뀔 때 실행할 리스너 등록 (익명 클래스)
+            @Override//부모 클래스(인터페이스)의 메서드를 다시 정의
+            public void stateChanged(ChangeEvent e) {//탭이 바뀌면 자동으로 호출됨
+                Component selected = tabbedPane.getSelectedComponent();//지금 선택된 탭의 화면 객체
+
+                if (selected == dashboardPanel) {//대시보드 탭이면
+                    dashboardPanel.reload();//[자료·대시보드 담당] DashboardPanel.reload() 호출
+                } else if (taskTab != null && selected == taskTab.getContentPane()) {//업무 관리 탭이면
+                    taskTab.reload();//업무 표·진행률 새로 읽기 (TaskFrame.reload)
+                } else if (selected == kanbanPanel) {//칸반 탭이면
+                    kanbanPanel.reload();//카드 새로 읽기
+                } else if (selected == schedulePanel) {//일정 탭이면
+                    schedulePanel.reload();//일정 새로 읽기
+                } else if (selected == materialPanel) {//자료 관리 탭이면
+                    materialPanel.reload();//[자료·대시보드 담당] MaterialPanel.reload() 호출
+                } else if (selected == memoPanel) {//메모장 탭이면
+                    memoPanel.reload();//메모 새로 읽기
+                } else if (selected == boardPanel) {//아이디어 보드 탭이면
+                    boardPanel.reload();//포스트잇 새로 읽기
+                } else if (selected == pagePanel) {//문서 탭이면
+                    pagePanel.reload();//페이지 목록 새로 읽기
+                }
+            }
+        });
 
         add(tabbedPane, BorderLayout.CENTER);//tabbedPane를 가운데에 붙임
     }
 
-    @Override//ChangeListener 인터페이스의 메서드를 구현
-    public void stateChanged(ChangeEvent e) {//탭이 바뀌면 자동으로 호출됨
-        Component selected = tabbedPane.getSelectedComponent();//지금 선택된 탭의 화면 객체
-
-        if (selected == dashboardPanel) {//대시보드 탭이면
-            dashboardPanel.reload();//[자료·대시보드 담당] DashboardPanel.reload() 호출
-        } else if (taskFrame != null && selected == taskFrame.getContentPane()) {//업무 관리 탭이면
-            taskFrame.reload();//[업무 관리 담당] 업무 표·진행률 새로 읽기 (TaskFrame.reload)
-        } else if (selected == kanbanPanel) {//칸반 탭이면
-            kanbanPanel.reload();//카드 새로 읽기
-        } else if (selected == schedulePanel) {//일정 탭이면
-            schedulePanel.reload();//일정 새로 읽기
-        } else if (selected == materialPanel) {//자료 관리 탭이면
-            materialPanel.reload();//[자료·대시보드 담당] MaterialPanel.reload() 호출
-        } else if (selected == memoPanel) {//메모장 탭이면
-            memoPanel.reload();//메모 새로 읽기
-        } else if (selected == boardPanel) {//아이디어 보드 탭이면
-            boardPanel.reload();//포스트잇 새로 읽기
-        } else if (selected == pagePanel) {//문서 탭이면
-            pagePanel.reload();//페이지 목록 새로 읽기
-        }
-    }
-
     private int chooseTeam() {//팀 번호를 정하는 메서드
-        List<TeamInfo> teams;//내 팀 목록
+        List<TeamDAO.TeamInfo> teams;//내 팀 목록
         try {//오류가 날 수 있는 코드 시작
             teams = TeamDAO.findMyTeams(conn, LoginUser.getUserId());//DB에서 읽기
         } catch (SQLException e) {//DB 오류가 나면 여기로 옴
@@ -128,12 +120,12 @@ public class MainFrame extends JFrame implements ChangeListener {//JFrame을 상
             return 0;//(실행되지 않지만 컴파일을 위해 필요)
         }
 
-        TeamInfo selected = teams.get(0);//기본값: 첫 번째 팀
+        TeamDAO.TeamInfo selected = teams.get(0);//기본값: 첫 번째 팀
         if (teams.size() > 1) {//팀이 여러 개면 고르게 한다
             Object choice = JOptionPane.showInputDialog(null, "어느 팀을 열까요?", "팀 선택",//선택창 띄우기
                     JOptionPane.QUESTION_MESSAGE, null, teams.toArray(), selected);//목록 = 내 팀들
             if (choice != null) {//골랐으면
-                selected = (TeamInfo) choice;//Object → TeamInfo로 다운캐스팅
+                selected = (TeamDAO.TeamInfo) choice;//Object → TeamInfo로 형변환
             }
         }
 
