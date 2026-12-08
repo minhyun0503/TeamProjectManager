@@ -49,7 +49,6 @@ public class CollabSchema {//협업 표 준비 클래스
         Statement stmt = null;//stmt: finally에서 닫으려고 try 밖에 선언
         try {//오류가 날 수 있는 코드 시작
             stmt = conn.createStatement();//Statement 객체 생성
-            // 흐름 [시작 13] 표 3개를 CREATE TABLE IF NOT EXISTS로 만듦 → 다시 MainFrame
             for (String sql : sqlList) {//SQL을 하나씩 꺼내서
                 stmt.executeUpdate(sql);//실행
             }

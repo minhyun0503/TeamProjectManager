@@ -53,7 +53,6 @@ public class ScheduleDAO {//일정(달력) 조회 DAO
             pstmt.setDate(2, Date.valueOf(first));//2번째 ?에 그 달 1일 (LocalDate → SQL 날짜)
             pstmt.setDate(3, Date.valueOf(last));//3번째 ?에 그 달 마지막 날
 
-            // 흐름 [달력 3] SELECT 결과를 CalendarItem 객체로 만들어 돌려줌 → 다시 SchedulePanel.reload()
             rs = pstmt.executeQuery();//SELECT 실행, 결과 받기
             while (rs.next()) {//결과를 한 줄씩 읽음
                 items.add(new CalendarItem(//항목을 만들어 목록에 추가

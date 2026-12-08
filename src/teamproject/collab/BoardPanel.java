@@ -69,7 +69,6 @@ public class BoardPanel extends JPanel {//JPanel을 상속한 아이디어 보�
         addButton.addActionListener(new ActionListener() {//붙이기 버튼 리스너 (익명 클래스)
             @Override//부모 클래스(인터페이스)의 메서드를 다시 정의
             public void actionPerformed(ActionEvent e) {//버튼을 누르면 자동 호출
-                // 흐름 [보드 1] [포스트잇 붙이기] 버튼 → addPost()
                 addPost();//포스트잇 붙이기
             }
         });
@@ -82,7 +81,6 @@ public class BoardPanel extends JPanel {//JPanel을 상속한 아이디어 보�
 
         reload();//처음 그리기
 
-        // 흐름 [보드 3] 5초마다 refreshIfChanged()
         Timer refreshTimer = new Timer(REFRESH_MILLIS, new ActionListener() {//5초 타이머 생성 (익명 클래스)
             @Override//부모 클래스(인터페이스)의 메서드를 다시 정의
             public void actionPerformed(ActionEvent e) {//5초마다 자동 호출
@@ -99,7 +97,6 @@ public class BoardPanel extends JPanel {//JPanel을 상속한 아이디어 보�
         refreshIfChanged();//비교 글자를 지웠으니 무조건 다시 그림
     }
 
-    // 흐름 [보드 4] 목록 읽기 → 요약 글자 비교 → 바뀌었으면 drawCards()
     private void refreshIfChanged() {//바뀌었을 때만 다시 그리는 메서드
         try {//오류가 날 수 있는 코드 시작
             List<BoardDAO.Post> posts = BoardDAO.loadPosts(conn, teamId);//DB에서 포스트잇 목록 읽기
@@ -136,7 +133,6 @@ public class BoardPanel extends JPanel {//JPanel을 상속한 아이디어 보�
         cardArea.repaint();//화면을 다시 그림
     }
 
-    // 흐름 [보드 5] drawCards()가 글마다 makeCard()로 카드 JPanel을 만듦
     private JPanel makeCard(BoardDAO.Post post) {//포스트잇 한 장(JPanel)을 만드는 메서드
         Color background = colorOf(post.getColor());//색 이름 → 실제 색
 
@@ -238,7 +234,6 @@ public class BoardPanel extends JPanel {//JPanel을 상속한 아이디어 보�
         }
 
         try {//오류가 날 수 있는 코드 시작
-            // 흐름 [보드 2] DB에 INSERT → BoardDAO.insertPost(), 그다음 reload()
             BoardDAO.insertPost(conn, teamId, LoginUser.getUserId(),//DB에 저장 (작성자는 로그인한 사람)
                     content, (String) colorBox.getSelectedItem());//내용과 고른 색
             reload();//다시 그리기

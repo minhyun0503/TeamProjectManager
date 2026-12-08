@@ -10,16 +10,12 @@ import java.util.TimeZone;//TimeZone: 시간대
 import javax.swing.JPasswordField;//입력한 문자를 화면에서 가려주는 비밀번호 입력 컴포넌트
 import teamproject.login.LoginFrame;//로그인·팀원 관리 담당 LoginFrame 클래스를 쓰려고 가져옴
 
-// 실행 순서를 따라가는 주석은 모두 "흐름 [이름 번호]"로 시작한다. (예: 흐름 [시작 1], 흐름 [업무 5])
-//    (안 보이면 Project > Clean 한 번. 또는 Ctrl+H > File Search에서 "흐름 [업무" 처럼 검색)
 public class Main {//프로그램 시작 클래스
 
     public static void main(String[] args) {//프로그램이 처음 실행하는 main 메서드
 
-        // 흐름 [시작 1] 프로그램은 이 main()에서 시작한다. 먼저 시간대를 한국시간으로 맞춤
         TimeZone.setDefault(TimeZone.getTimeZone("Asia/Seoul"));//기본 시간대를 한국시간으로 설정
     	
-    	// 흐름 [시작 2] MySQL 비밀번호를 팝업으로 입력받음
     	JPasswordField passwordField = new JPasswordField();//비밀번호 입력칸 객체 생성
     	 
     	 int result = JOptionPane.showConfirmDialog(//확인/취소 팝업을 띄우고 누른 버튼 번호를 받음
@@ -39,12 +35,10 @@ public class Main {//프로그램 시작 클래스
           Arrays.fill(passwordChars, '\0');//보안을 위해 사용이끝난 passwordChars 문자배열을 \0으로 덮어씀.
     	 
           try {//오류가 날 수 있는 코드 시작
-              // 흐름 [시작 3] DB 연결 → DB_connection.getConnection()으로 이동
               Connection conn = DB_connection.getConnection(password);//DB_connection 클래스의 정적메서드 호출
 
               System.out.println("MySQL 연결 성공!");//콘솔에 연결 성공 출력
 
-              // 흐름 [시작 5] 로그인 창 생성 → LoginFrame 생성자로 이동
               new LoginFrame(conn).setVisible(true);//로그인 창 띄우기 (이후 화면은 스윙이 버튼 이벤트로 이어서 실행)
               
           } catch (SQLException e) {//연결 실패 시

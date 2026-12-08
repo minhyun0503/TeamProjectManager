@@ -93,7 +93,6 @@ public class MemoPanel extends JPanel {//팀 메모장 화면
         });
 
         reload();//처음 한 번 불러오기
-        // 흐름 [메모 1] 3초마다 actionPerformed() → sync()
         syncTimer = new Timer(SYNC_MILLIS, new ActionListener() {//3초 타이머 생성 (익명 클래스)
             @Override//부모 클래스(인터페이스)의 메서드를 다시 정의
             public void actionPerformed(ActionEvent e) {//3초마다 자동 호출
@@ -127,7 +126,6 @@ public class MemoPanel extends JPanel {//팀 메모장 화면
         }
     }
 
-    // 흐름 [메모 2] 고친 게 있으면 saveMyMemo(), 없으면 checkOtherChanges()
     private void sync() {//3초마다 실행되는 동기화 메서드
         try {//오류가 날 수 있는 코드 시작
             if (changed) {//내가 고친 게 있으면
@@ -142,7 +140,6 @@ public class MemoPanel extends JPanel {//팀 메모장 화면
 
     private void saveMyMemo() throws SQLException {//내 메모 저장 메서드
         String text = memoArea.getText();//입력칸의 글 전체
-        // 흐름 [메모 3] 내 version 번호를 같이 보내 저장 → MemoDAO.saveMemo()
         boolean saved = MemoDAO.saveMemo(conn, teamId, text, myVersion, LoginUser.getUserId());//내 번호(myVersion)와 함께 저장 요청 (LoginUser: DB·공통 담당)
 
         if (saved) {//저장 성공이면
@@ -155,7 +152,6 @@ public class MemoPanel extends JPanel {//팀 메모장 화면
         }
     }
 
-    // 흐름 [메모 6] DB 메모를 읽어 번호가 다르면 showMemo()로 화면 갱신
     private void checkOtherChanges() throws SQLException {//팀원이 바꿨는지 확인하는 메서드
         MemoDAO.MemoInfo memo = MemoDAO.loadMemo(conn, teamId);//DB에서 메모 읽기
 
@@ -165,7 +161,6 @@ public class MemoPanel extends JPanel {//팀 메모장 화면
         }
     }
 
-    // 흐름 [메모 5] 저장이 겹치면 어느 내용을 남길지 물어봄
     private void handleConflict(String myText) throws SQLException {//저장 충돌 처리 메서드
         syncTimer.stop();//물어보는 동안 타이머가 또 실행되지 않게 잠시 멈춤
 

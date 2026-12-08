@@ -75,7 +75,6 @@
         boolean originalAutoCommit = conn.getAutoCommit();//원래 자동 저장 설정 기억
 
         try {//오류가 날 수 있는 코드 시작
-            // 흐름 [팀원 4] 트랜잭션 시작: users INSERT → team_members INSERT → commit() → 다시 MemberFrame
             conn.setAutoCommit(false);//자동 저장 끄기 (트랜잭션 시작)
 
             int userId = 0;//새 회원 번호 변수

@@ -76,7 +76,6 @@ public class MemoDAO {//팀 메모장 DAO
     public static boolean saveMemo(Connection conn, int teamId, String content,//메모 저장 메서드: 성공하면 true
                                    int myVersion, int userId) throws SQLException {//내가 아는 번호, 저장하는 사람 번호
 
-        // 흐름 [메모 4] WHERE version = ? : 내 번호가 최신일 때만 바뀜. 0줄이면 false → MemoPanel.handleConflict()
         String sql = "UPDATE team_memo"//메모를 바꾸는 SQL
                 + " SET content = ?, version = version + 1, updated_by = ?, updated_at = NOW()"//내용 바꾸고 번호 +1, 저장자·시각 기록
                 + " WHERE team_id = ? AND version = ?";//내 번호가 DB 번호와 같을 때만 바뀜

@@ -89,7 +89,6 @@ public class TeamDAO {//팀 DAO
 
         boolean originalAutoCommit = conn.getAutoCommit();//원래 자동 저장 설정 기억
         try {//오류가 날 수 있는 코드 시작
-            // 흐름 [팀 만들기 4] 트랜잭션 시작: users → teams → team_members → commit()
             conn.setAutoCommit(false);//자동 저장 끄기 (트랜잭션 시작)
 
             int userId = insertUser(conn, loginId, password, name);//① 계정 INSERT → 새 사용자 번호

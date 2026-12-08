@@ -49,7 +49,6 @@ public class MaterialPanel extends JPanel {//JPanel을 상속한 자료 관리 �
         JButton deleteButton = new JButton("자료 삭제");//자료 삭제 버튼
         JButton openUrlButton = new JButton("링크 열기");//링크 열기 버튼
 
-        // 흐름 [자료 1] [자료 등록] 버튼 → registerMaterial()
         addButton.addActionListener(e -> registerMaterial());//누르면 registerMaterial() (람다식)
         updateButton.addActionListener(e -> updateMaterial());//누르면 updateMaterial() (람다식)
         deleteButton.addActionListener(e -> deleteMaterial());//누르면 deleteMaterial() (람다식)
@@ -77,7 +76,6 @@ public class MaterialPanel extends JPanel {//JPanel을 상속한 자료 관리 �
 
     public void reload() {//표를 다시 채우는 메서드
         try {//오류가 날 수 있는 코드 시작
-            // 흐름 [자료 3] 표 채우기 → MaterialDAO.loadMaterials()
             MaterialDAO.loadMaterials(conn, tableModel, teamId);//DB에서 자료 목록 읽어 표 채우기
         } catch (SQLException e) {//DB 오류가 나면 여기로 옴
             JOptionPane.showMessageDialog(this, "자료 목록 조회 실패: " + e.getMessage());//실패 안내
@@ -95,7 +93,6 @@ public class MaterialPanel extends JPanel {//JPanel을 상속한 자료 관리 �
         if (input == null) return;//취소했으면 끝냄
 
         try {//오류가 날 수 있는 코드 시작
-            // 흐름 [자료 2] 입력창(showMaterialDialog) 다음 DB INSERT → MaterialDAO.insertMaterial(), 그다음 reload()
             MaterialDAO.insertMaterial(conn, teamId, input.getTitle(), input.getDescription(), input.getUrl());//DB에 자료 저장
             JOptionPane.showMessageDialog(this, "자료가 등록되었습니다.");//성공 안내
             reload();//표 다시 채우기
@@ -173,7 +170,6 @@ public class MaterialPanel extends JPanel {//JPanel을 상속한 자료 관리 �
 
         try {//오류가 날 수 있는 코드 시작
             if (Desktop.isDesktopSupported() && Desktop.getDesktop().isSupported(Desktop.Action.BROWSE)) {//이 컴퓨터가 브라우저를 열 수 있으면
-                // 흐름 [자료 4] 더블클릭·링크 열기 → 기본 브라우저로 URL을 엶
                 Desktop.getDesktop().browse(new URI(url));//기본 브라우저로 열기
             } else {//위 조건이 아니면
                 JOptionPane.showMessageDialog(this, "웹 브라우저를 직접 실행할 수 없는 환경입니다.\n주소: " + url);//못 열면 주소만 안내

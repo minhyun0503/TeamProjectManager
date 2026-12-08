@@ -66,7 +66,6 @@ public class InlineProgressData {//진행률 계산 클래스
         return completed;//개수 반환
     }
 
-    // 흐름 [업무 13] 진행률 % 계산 (setBar()에서 호출)
     public int getPercent(int userId) {//진행률 % 계산 메서드
         int total = getTotalCount(userId);//전체 개수
         int completed = getCompletedCount(userId);//완료 개수

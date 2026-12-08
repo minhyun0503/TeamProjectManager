@@ -12,7 +12,6 @@ public class UserDAO {//users 표 관련 SQL을 담당하는 클래스
 
         String sql = "SELECT name FROM users WHERE login_id = ? AND password = ?";//SQL인젝션 방지
 
-        // 흐름 [시작 9] SELECT를 실행해 맞으면 이름, 틀리면 null → 다시 LoginFrame.doLogin()
         try (PreparedStatement pstmt = conn.prepareStatement(sql)) {//SQL 준비 (끝나면 자동으로 닫힘)
 
             pstmt.setString(1, loginId);//1번째 ?에 아이디 넣기
@@ -45,7 +44,6 @@ public class UserDAO {//users 표 관련 SQL을 담당하는 클래스
         }
     }
 
-    // 흐름 [내 정보 2] 내 정보 창을 열 때 MyInfoDialog에서 호출
     public static String[] findMyInfo(Connection conn, int userId) throws SQLException {//내 정보 조회 메서드
 
         String sql = "SELECT login_id, name, student_no FROM users WHERE user_id = ?";//내 정보 조회 SQL
@@ -66,7 +64,6 @@ public class UserDAO {//users 표 관련 SQL을 담당하는 클래스
         }
     }
 
-    // 흐름 [내 정보 4] 저장 버튼을 누르면 MyInfoDialog에서 호출
     public static boolean updateMyInfo(Connection conn, int userId, String currentPassword,//내 정보 수정 메서드
             String newName, String newPassword) throws SQLException {//새 이름, 새 비밀번호 (오류는 화면으로 넘김)
 

@@ -92,7 +92,6 @@ public class InlineProgressPanel extends JPanel//JPanel을 상속한 진행률 �
 
     public void refresh() {//업무 표와 진행률을 새로 읽는 메서드 (새로고침 수정)
         try {//오류가 날 수 있는 코드 시작
-            // 흐름 [업무 9] 업무 표를 DB에서 다시 채우고 → reload()로 진행률 계산
             TaskDAO.loadTasks(conn, taskModel, teamId);//TaskDAO.loadTasks(): 업무 표 다시 채우기 [DB·공통 담당 수정: 팀 번호 전달]
             reload();//진행률 다시 계산
         } catch (SQLException ex) {//DB 오류가 나면 여기로 옴
@@ -110,7 +109,6 @@ public class InlineProgressPanel extends JPanel//JPanel을 상속한 진행률 �
             if (selected != null) {//고른 사람이 있으면
                 selectedId = selected.getUserId();//번호 기억
             }
-            // 흐름 [업무 10] 팀원·업무를 DB에서 읽음 → InlineProgressDAO.load()로 이동
             data = InlineProgressDAO.load(conn, teamId);//DB에서 팀원·업무 읽기
             personBox.removeAllItems();//선택 상자 비우기
             for (int i = 0; i < data.getPeople().size(); i++) {//사람을 하나씩
@@ -120,7 +118,6 @@ public class InlineProgressPanel extends JPanel//JPanel을 상속한 진행률 �
                     personBox.setSelectedItem(person);//다시 선택
                 }
             }
-            // 흐름 [업무 12] 마감 안내 열을 채우고, 다음 줄 showProgress()로 막대를 그림
             showDeadlines();//마감 안내 열 채우기
             showProgress();//막대 그리기
         } catch (SQLException ex) {//DB 오류가 나면 여기로 옴

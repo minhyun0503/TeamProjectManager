@@ -49,7 +49,6 @@ public class KanbanDAO {//칸반 카드 읽기 DAO
             pstmt = conn.prepareStatement(sql);//sql를 실행할 준비
             pstmt.setInt(1, teamId);//첫 번째 ?에 팀 번호
 
-            // 흐름 [칸반 3] SELECT 결과를 Card 객체로 만들어 돌려줌 → 다시 KanbanPanel.reload()
             rs = pstmt.executeQuery();//SELECT 실행, 결과 받기
             while (rs.next()) {//조회 결과를 한 줄씩 읽는다
                 cards.add(new Card(//한 줄로 Card 객체를 만들어 목록에 추가

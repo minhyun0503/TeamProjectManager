@@ -28,7 +28,6 @@ public class MainFrame extends JFrame {//JFrame을 상속한 메인 창
     public MainFrame(Connection conn) {//통합 화면 생성자
         this.conn = conn;//받은 DB 연결를 필드에 저장
 
-        // 흐름 [팀 선택 1] 로그인한 사람이 속한 팀 중에서 볼 팀을 정함 → chooseTeam()
         this.teamId = chooseTeam();//팀 번호 정하기 (팀이 없으면 프로그램 종료)
 
         setTitle("팀 프로젝트 통합 관리 시스템  -  " + LoginUser.getTeamName()//창 제목 (팀 이름 포함)
@@ -38,7 +37,6 @@ public class MainFrame extends JFrame {//JFrame을 상속한 메인 창
         setLocationRelativeTo(null);//창을 화면 가운데에 배치
 
         try {//오류가 날 수 있는 코드 시작
-            // 흐름 [시작 12] 협업용 표 준비 → CollabSchema.prepare()로 이동
             CollabSchema.prepare(conn);//협업 표 3개 준비
         } catch (SQLException e) {//DB 오류가 나면 여기로 옴
             JOptionPane.showMessageDialog(this,//실패하면 경고 팝업
@@ -46,7 +44,6 @@ public class MainFrame extends JFrame {//JFrame을 상속한 메인 창
                     "DB 준비 오류", JOptionPane.WARNING_MESSAGE);//제목과 경고 아이콘
         }
 
-        // 흐름 [시작 14] 탭 9개를 만들어 붙임. 화면 객체마다 생성자에서 DB를 처음 읽음
         JTabbedPane tabbedPane = new JTabbedPane();//탭 부품 생성
 
         DashboardPanel dashboardPanel = new DashboardPanel(conn, teamId);//[자료·대시보드 담당] DashboardPanel 화면 생성
@@ -86,14 +83,12 @@ public class MainFrame extends JFrame {//JFrame을 상속한 메인 창
         PagePanel pagePanel = new PagePanel(conn, teamId);//문서 화면 생성
         tabbedPane.addTab("문서", pagePanel);//문서 탭 추가
 
-        // 흐름 [시작 15] 이후 탭을 바꿀 때마다 stateChanged() → 그 화면의 reload() 실행
         tabbedPane.addChangeListener(new ChangeListener() {//탭이 바뀔 때 실행할 리스너 등록 (익명 클래스)
             @Override//부모 클래스(인터페이스)의 메서드를 다시 정의
             public void stateChanged(ChangeEvent e) {//탭이 바뀌면 자동으로 호출됨
                 Component selected = tabbedPane.getSelectedComponent();//지금 선택된 탭의 화면 객체
 
                 if (selected == dashboardPanel) {//대시보드 탭이면
-                    // 흐름 [대시보드 1] 대시보드 탭을 고르면 DashboardPanel.reload()로 이동
                     dashboardPanel.reload();//[자료·대시보드 담당] DashboardPanel.reload() 호출
                 } else if (taskTab != null && selected == taskTab.getContentPane()) {//업무 관리 탭이면
                     taskTab.reload();//업무 표·진행률 새로 읽기 (TaskFrame.reload)
@@ -119,7 +114,6 @@ public class MainFrame extends JFrame {//JFrame을 상속한 메인 창
     private int chooseTeam() {//팀 번호를 정하는 메서드
         List<TeamDAO.TeamInfo> teams;//내 팀 목록
         try {//오류가 날 수 있는 코드 시작
-            // 흐름 [팀 선택 2] 내 팀 목록 읽기 → TeamDAO.findMyTeams()
             teams = TeamDAO.findMyTeams(conn, LoginUser.getUserId());//DB에서 읽기
         } catch (SQLException e) {//DB 오류가 나면 여기로 옴
             JOptionPane.showMessageDialog(null, "팀 정보를 읽지 못했습니다: " + e.getMessage());//실패 안내

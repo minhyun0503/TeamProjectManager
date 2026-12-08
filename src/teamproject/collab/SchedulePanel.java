@@ -88,7 +88,6 @@ public class SchedulePanel extends JPanel {//JPanel을 상속한 일정(달력) 
         prevButton.addActionListener(new ActionListener() {//이전 달 버튼 리스너 (익명 클래스)
             @Override//부모 클래스(인터페이스)의 메서드를 다시 정의
             public void actionPerformed(ActionEvent e) {//버튼을 누르면 자동 호출
-                // 흐름 [달력 1] 달 이동 → currentMonth 바꾸고 → reload()
                 currentMonth = currentMonth.minusMonths(1);//한 달 전으로
                 reload();//달력 다시 그리기
             }
@@ -123,7 +122,6 @@ public class SchedulePanel extends JPanel {//JPanel을 상속한 일정(달력) 
 
         List<ScheduleDAO.CalendarItem> items;//이번 달 업무 마감 목록
         try {//오류가 날 수 있는 코드 시작
-            // 흐름 [달력 2] 한 달치 업무 마감 읽기 → ScheduleDAO.loadMonthItems()
             items = ScheduleDAO.loadMonthItems(conn, teamId, first, last);//DB에서 읽기
         } catch (SQLException e) {//DB 오류가 나면 여기로 옴
             JOptionPane.showMessageDialog(this, "달력 불러오기 실패: " + e.getMessage());//실패 안내 팝업
@@ -132,7 +130,6 @@ public class SchedulePanel extends JPanel {//JPanel을 상속한 일정(달력) 
 
         monthLabel.setText(currentMonth.getYear() + "년 " + currentMonth.getMonthValue() + "월");//년·월 글자
 
-        // 흐름 [달력 4] 격자를 비우고 날짜 칸을 처음부터 다시 만든다
         dayGrid.removeAll();//기존 칸 모두 지우기
 
         int blank = first.getDayOfWeek().getValue() % 7;//1일 앞 빈칸 수
@@ -205,7 +202,6 @@ public class SchedulePanel extends JPanel {//JPanel을 상속한 일정(달력) 
         button.addActionListener(new ActionListener() {//날짜 칸 클릭 리스너 (익명 클래스)
             @Override//부모 클래스(인터페이스)의 메서드를 다시 정의
             public void actionPerformed(ActionEvent e) {//버튼을 누르면 자동 호출
-                // 흐름 [달력 5] 날짜 칸 클릭 → showDayDetail()
                 showDayDetail(date, dayItems);//그날 항목 팝업
             }
         });

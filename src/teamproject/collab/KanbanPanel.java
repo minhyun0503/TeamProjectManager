@@ -103,7 +103,6 @@ public class KanbanPanel extends JPanel {//JPanel을 상속한 칸반 보드 화
         nextButton.addActionListener(new ActionListener() {//다음 단계 버튼 리스너 (익명 클래스)
             @Override//부모 클래스(인터페이스)의 메서드를 다시 정의
             public void actionPerformed(ActionEvent e) {//버튼을 누르면 자동 호출
-                // 흐름 [칸반 4] [다음 단계 →] 버튼 → moveSelected(1)
                 moveSelected(1);//오른쪽 칸으로
             }
         });
@@ -114,13 +113,11 @@ public class KanbanPanel extends JPanel {//JPanel을 상속한 칸반 보드 화
             }
         });
 
-        // 흐름 [칸반 1] 화면을 만들면 reload()로 카드를 채움
         reload();//처음 카드 채우기
     }
 
     public void reload() {//카드를 다시 읽어 칸에 나눠 담는 메서드
         try {//오류가 날 수 있는 코드 시작
-            // 흐름 [칸반 2] DB에서 카드 읽기 → KanbanDAO.loadCards(). 그다음 상태별 칸에 나눠 담음
             List<KanbanDAO.Card> cards = KanbanDAO.loadCards(conn, teamId);//DB에서 카드 목록 읽기 (KanbanDAO.loadCards)
 
             for (int i = 0; i < 3; i++) {//칸 3개를
@@ -164,7 +161,6 @@ public class KanbanPanel extends JPanel {//JPanel을 상속한 칸반 보드 화
             }
 
             try {//오류가 날 수 있는 코드 시작
-                // 흐름 [칸반 5] DB의 상태를 바꿈 → TaskDAO.updateTaskStatus(), 그다음 reload()로 다시 그림
                 TaskDAO.updateTaskStatus(conn, card.getTaskId(), TaskDAO.STATUS_LIST[target]);//[업무 관리 담당] TaskDAO.updateTaskStatus(): DB의 업무 상태 변경
                 reload();//카드 다시 읽기
                 selectCard(target, card.getTaskId());//옮긴 카드를 계속 선택해 둔다

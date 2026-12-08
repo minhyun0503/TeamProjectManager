@@ -30,7 +30,6 @@ public class LoginFrame extends JFrame {//로그인 창 (JFrame을 상속)
     private static final String KEY_SAVED_ID = "savedLoginId";//저장할 때 쓰는 이름표(키)
     private JCheckBox saveIdBox;//"아이디 저장" 체크 상자
 
-    // 흐름 [시작 6] 로그인 창을 만들고 버튼·Enter에 doLogin()을 연결
     public LoginFrame(Connection conn) {//로그인 창 생성자
         this.conn = conn;//전달받은 연결을 이 클래스의 필드에 저장
 
@@ -59,7 +58,6 @@ public class LoginFrame extends JFrame {//로그인 창 (JFrame을 상속)
 
         add(panel);//창에 패널 추가
 
-        // 흐름 [아이디 저장 1] 창을 열 때 저장된 아이디 불러오기
         String savedId = PREFS.get(KEY_SAVED_ID, "");//저장된 아이디 읽기
         if (!savedId.isEmpty()) {//저장된 아이디가 있으면
             idField.setText(savedId);//아이디 칸에 채우기
@@ -70,7 +68,6 @@ public class LoginFrame extends JFrame {//로그인 창 (JFrame을 상속)
         loginButton.addActionListener(e -> doLogin());//버튼 클릭 → doLogin() (람다식)
         pwField.addActionListener(e -> doLogin());//비밀번호 칸에서 Enter → doLogin()
 
-        // 흐름 [팀 만들기 1] [새 팀 만들기] → TeamCreateDialog.show(), 만든 아이디를 아이디 칸에 채움
         newTeamButton.addActionListener(e -> {//버튼 클릭 (람다식)
             String createdId = TeamCreateDialog.show(this, conn);//입력창 띄우기 (취소하면 null)
             if (createdId != null) {//팀을 만들었으면
@@ -81,7 +78,6 @@ public class LoginFrame extends JFrame {//로그인 창 (JFrame을 상속)
         });
     }
 
-    // 흐름 [시작 7] 로그인 버튼이나 Enter를 누르면 여기가 실행됨
     private void doLogin() {//로그인 처리 메서드
         String loginId = idField.getText().trim();//앞뒤 공백 제거
 
@@ -95,19 +91,15 @@ public class LoginFrame extends JFrame {//로그인 창 (JFrame을 상속)
         }
 
         try {//오류가 날 수 있는 코드 시작
-            // 흐름 [시작 8] 아이디·비밀번호 확인 → UserDAO.login()으로 이동
             String name = UserDAO.login(conn, loginId, loginPw);//DB로 확인: 맞으면 이름, 틀리면 null
 
             if (name != null) {//이름이 있으면 로그인 성공
-                // 흐름 [시작 10] 로그인한 사람 번호를 찾아 LoginUser에 저장
                 int userId = UserDAO.findUserId(conn, loginId);//UserDAO.findUserId(): 사용자 번호 찾기
                 LoginUser.login(userId, name);//LoginUser.login(): 로그인 정보 저장
 
-                // 흐름 [아이디 저장 2] 체크했으면 저장, 체크를 풀었으면 지움
                 saveLoginId(loginId);//saveLoginId(): 아이디 저장 또는 삭제
 
                 JOptionPane.showMessageDialog(this, name + "님 환영합니다!");//환영 팝업
-                // 흐름 [시작 11] 통합 화면 생성 → MainFrame 생성자로 이동
                 new MainFrame(conn).setVisible(true);//대시보드·업무·팀원·자료 통합 화면 열기
                 dispose();//로그인 창 닫기
             } else {//위 조건이 아니면

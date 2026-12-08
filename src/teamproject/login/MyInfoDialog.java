@@ -20,7 +20,6 @@ public class MyInfoDialog {//내 정보 창을 띄우는 클래스
     private static final int MIN_PASSWORD = 4;//새 비밀번호 최소 글자 수
     private static final int MAX_PASSWORD = 100;//새 비밀번호 최대 글자 수
 
-    // 흐름 [내 정보 1] 팀원 관리 화면의 [내 정보] 버튼 → 여기
     public static boolean open(Component parent, Connection conn) {//내 정보 창 열기 메서드
 
         int userId = LoginUser.getUserId();//로그인한 사람 번호 (LoginFrame에서 저장해 둔 값)
@@ -121,7 +120,6 @@ public class MyInfoDialog {//내 정보 창을 띄우는 클래스
         }
 
         try {//오류가 날 수 있는 코드 시작
-            // 흐름 [내 정보 3] 저장 → UserDAO.updateMyInfo()로 이동
             boolean success = UserDAO.updateMyInfo(//DB에 수정 저장
                     conn, userId, currentPw,//연결, 사용자 번호, 현재 비밀번호
                     newName, changePassword ? newPw : null);//새 이름, 새 비밀번호(안 바꾸면 null)

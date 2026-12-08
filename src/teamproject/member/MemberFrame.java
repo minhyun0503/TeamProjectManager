@@ -62,7 +62,6 @@ public class MemberFrame extends JFrame {//JFrame을 상속한 팀원 관리 화
 
         addButton = new JButton("팀원 등록");//등록 버튼
 
-        // 흐름 [팀원 1] [팀원 등록] 버튼 → registerMember()
         addButton.addActionListener(e -> registerMember());//누르면 registerMember() (람다식)
 
         add(scrollPane, BorderLayout.CENTER);//scrollPane를 가운데에 붙임
@@ -82,7 +81,6 @@ public class MemberFrame extends JFrame {//JFrame을 상속한 팀원 관리 화
         buttonPanel.add(deleteButton);//deleteButton를 buttonPanel에 추가
 
         JButton myInfoButton = new JButton("내 정보");//내 정보 버튼
-        // 흐름 [내 정보 0] [내 정보] 버튼 → MyInfoDialog.open()
         myInfoButton.addActionListener(e -> openMyInfo());//누르면 openMyInfo() (람다식)
         buttonPanel.add(myInfoButton);//myInfoButton를 buttonPanel에 추가
 
@@ -114,7 +112,6 @@ public class MemberFrame extends JFrame {//JFrame을 상속한 팀원 관리 화
         panel.add(new JLabel("역할:"));//'역할:' 글자 추가
         panel.add(roleBox);//roleBox를 panel에 추가
 
-        // 흐름 [팀원 2] 입력창을 띄우고 값을 확인
         int result = JOptionPane.showConfirmDialog(//입력창 띄우기
                 this,//이 창 가운데
                 panel,//입력칸 패널
@@ -140,7 +137,6 @@ public class MemberFrame extends JFrame {//JFrame을 상속한 팀원 관리 화
 
         try {//오류가 날 수 있는 코드 시작
 
-            // 흐름 [팀원 3] DB 등록 → MemberDAO.insertMember()로 이동
             MemberDAO.insertMember(//DB에 팀원 등록
                     conn, teamId, loginId,//연결, 팀, 아이디
                     password, name, role//비밀번호, 이름, 역할
@@ -148,7 +144,6 @@ public class MemberFrame extends JFrame {//JFrame을 상속한 팀원 관리 화
 
             JOptionPane.showMessageDialog(this, "팀원 등록 성공!");//성공 안내
 
-            // 흐름 [팀원 5] 표 다시 채우기 → MemberDAO.loadMembers()
             MemberDAO.loadMembers(conn, tableModel, teamId);//표 다시 채우기
 
         } catch (SQLException e) {//DB 오류가 나면 여기로 옴
@@ -270,7 +265,6 @@ public class MemberFrame extends JFrame {//JFrame을 상속한 팀원 관리 화
 
     private void openMyInfo() {//내 정보 창 열기 메서드
 
-        // 흐름 [내 정보 1] MyInfoDialog.open()으로 이동
         boolean changed = MyInfoDialog.open(this, conn);//내 정보 창 열기
 
         if (changed) {//정보가 바뀌었으면

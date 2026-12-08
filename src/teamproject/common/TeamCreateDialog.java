@@ -38,7 +38,6 @@ public class TeamCreateDialog {//새 팀 만들기 입력창
         panel.add(pwCheckField);//비밀번호 확인 입력칸
 
         while (true) {//올바르게 입력할 때까지 반복
-            // 흐름 [팀 만들기 2] 입력창 → 확인을 누르면 아래에서 검사
             int result = JOptionPane.showConfirmDialog(parent, panel, "새 팀 만들기",//입력창 띄우기
                     JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE);//확인/취소, 아이콘 없음
             if (result != JOptionPane.OK_OPTION) {//확인이 아니면
@@ -75,13 +74,11 @@ public class TeamCreateDialog {//새 팀 만들기 입력창
             }
 
             try {//오류가 날 수 있는 코드 시작
-                // 흐름 [팀 만들기 3] 아이디 중복 확인 → TeamDAO.loginIdExists()
                 if (TeamDAO.loginIdExists(conn, loginId)) {//이미 있는 아이디면
                     JOptionPane.showMessageDialog(parent, "이미 사용 중인 아이디입니다.\n이미 계정이 있다면 팀장에게 팀원 등록을 요청하세요.");//안내
                     continue;//다시 입력
                 }
 
-                // 흐름 [팀 만들기 4] 계정 + 팀 + 소속을 한 번에 저장 → TeamDAO.createTeamWithLeader()
                 int teamId = TeamDAO.createTeamWithLeader(conn, teamName, desc, loginId, pw, name);//새 팀 만들기
                 JOptionPane.showMessageDialog(parent,//완료 안내
                         "\"" + teamName + "\" 팀을 만들었습니다. (" + teamId + "번 팀)\n"//팀 이름과 번호

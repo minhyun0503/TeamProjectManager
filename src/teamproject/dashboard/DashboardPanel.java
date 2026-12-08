@@ -99,7 +99,6 @@ public class DashboardPanel extends JPanel {//JPanel을 상속한 대시보드 �
 
     public void reload() {//대시보드를 다시 계산하는 메서드
         try {//오류가 날 수 있는 코드 시작
-            // 흐름 [대시보드 2] 진행률 데이터 → InlineProgressDAO.load(), getPercent(0)
             InlineProgressData progressData = InlineProgressDAO.load(conn, teamId);//[진행률 담당] InlineProgressDAO.load(): 팀원·업무 읽기
             int percent = progressData.getPercent(0);//[진행률 담당] InlineProgressData.getPercent(0): 팀 전체 진행률
             int completed = progressData.getCompletedCount(0);//[진행률 담당] 완료 개수
@@ -125,7 +124,6 @@ public class DashboardPanel extends JPanel {//JPanel을 상속한 대시보드 �
             statusSummaryLabel.setText(String.format("총 업무: %d개  |  완료: %d개  |  오늘 마감: %d개  |  지연 업무: %d개",//요약 글자 만들기 (%d 자리에 숫자)
                     total, completed, todayCount, lateCount));//넣을 숫자 4개
 
-            // 흐름 [대시보드 3] 업무 표는 SQL을 직접 실행해 채움
             taskSummaryModel.setRowCount(0);//표의 기존 줄을 모두 지움
             String taskSql = """
                     SELECT t.title, COALESCE(u.name, '담당자 없음') AS name, t.due_date, t.status
@@ -154,7 +152,6 @@ public class DashboardPanel extends JPanel {//JPanel을 상속한 대시보드 �
             }
 
             materialSummaryModel.setRowCount(0);//표의 기존 줄을 모두 지움
-            // 흐름 [대시보드 4] 최근 자료 5개 → MaterialDAO.getRecentMaterials()
             List<MaterialDAO.MaterialInfo> materials = MaterialDAO.getRecentMaterials(conn, teamId, 5);//최근 자료 5개 읽기
             for (MaterialDAO.MaterialInfo m : materials) {//자료를 하나씩
                 materialSummaryModel.addRow(new Object[]{m.getTitle(), m.getUrl(), m.getCreatedAt()});//표에 한 줄 추가

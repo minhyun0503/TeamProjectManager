@@ -116,7 +116,6 @@ public class PagePanel extends JPanel {//JPanel을 상속한 문서 화면
         newButton.addActionListener(new ActionListener() {//새 페이지 버튼 리스너
             @Override//부모 클래스(인터페이스)의 메서드를 다시 정의
             public void actionPerformed(ActionEvent e) {//누르면 자동 호출
-                // 흐름 [문서 1] [+ 새 페이지] 버튼 → newPage()
                 newPage();//새 페이지 만들기
             }
         });
@@ -135,7 +134,6 @@ public class PagePanel extends JPanel {//JPanel을 상속한 문서 화면
         saveButton.addActionListener(new ActionListener() {//저장 버튼 리스너
             @Override//부모 클래스(인터페이스)의 메서드를 다시 정의
             public void actionPerformed(ActionEvent e) {//누르면 자동 호출
-                // 흐름 [문서 4] [저장] 버튼 → savePage() → PageDAO.updatePage()
                 savePage();//페이지 저장
             }
         });
@@ -182,7 +180,6 @@ public class PagePanel extends JPanel {//JPanel을 상속한 문서 화면
         openPage(item.getPageId());//페이지 열기
     }
 
-    // 흐름 [문서 3] PageDAO.findPage()로 읽어 제목·본문을 채움
     private void openPage(int pageId) {//번호로 페이지를 여는 메서드
         try {//오류가 날 수 있는 코드 시작
             PageDAO.PageInfo page = PageDAO.findPage(conn, pageId);//DB에서 페이지 읽기
@@ -244,7 +241,6 @@ public class PagePanel extends JPanel {//JPanel을 상속한 문서 화면
         String title = choice.equals("빈 페이지") ? "제목 없음" : choice + " (" + LocalDate.now() + ")";//제목: 빈 페이지면 '제목 없음', 아니면 서식 이름 + 오늘 날짜
 
         try {//오류가 날 수 있는 코드 시작
-            // 흐름 [문서 2] DB에 INSERT하고 새 번호를 돌려받음 → PageDAO.insertPage(), 그다음 openPage()
             int newId = PageDAO.insertPage(conn, teamId, title, templateText(choice), LoginUser.getUserId());//DB에 새 페이지 저장, 새 번호 받기
             currentPageId = newId;//열린 페이지 번호
             reload();//목록 다시 읽기

@@ -9,7 +9,6 @@ import java.time.LocalDate;//LocalDate: 날짜(년-월-일)
 
 public class InlineProgressDAO {//진행률용 데이터를 읽는 DAO
 
-    // 흐름 [업무 11] 팀원 목록, 업무 목록을 읽어 InlineProgressData에 담아 돌려줌
     public static InlineProgressData load(Connection conn, int teamId) throws SQLException {//팀원·업무를 읽어 InlineProgressData로 돌려주는 메서드
         InlineProgressData data = new InlineProgressData();//결과를 담을 객체
 
