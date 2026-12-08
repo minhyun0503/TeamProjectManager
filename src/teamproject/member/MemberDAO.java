@@ -1,19 +1,21 @@
 	package teamproject.member;//이 파일이 속한 패키지
 
-	import java.sql.Connection;//Connection: DB 연결 객체
-	import java.sql.PreparedStatement;//PreparedStatement: ?를 채워 SQL을 실행하는 객체
-	import java.sql.ResultSet;//ResultSet: SELECT 조회 결과
-	import java.sql.SQLException;//SQLException: DB 관련 오류
+	import java.sql.Connection;//java.sql 모듈 - DB 연결
+	import java.sql.PreparedStatement;//java.sql 모듈 - ?를 채워 SQL을 실행 (SQL 인젝션 방지)
+	import java.sql.ResultSet;//java.sql 모듈 - SELECT 결과
+	import java.sql.SQLException;//java.sql 모듈 - DB 오류
 
-	import javax.swing.table.DefaultTableModel;//DefaultTableModel: 표 데이터
+	import javax.swing.table.DefaultTableModel;//java.desktop 모듈 - 표 데이터
 
-	public class MemberDAO {//팀원 데이터 조회 및 관리 클래스
+	public class MemberDAO {//팀원(users + team_members 표) SQL만 담당하는 클래스 (DAO, 메서드는 전부 static)
 
+	    //팀원 목록 불러오기: users와 team_members를 JOIN해서 이 팀 사람만 표에 채움
 	    public static void loadMembers(//팀원 목록을 표에 채우는 메서드
 	            Connection conn,//DB 연결
 	            DefaultTableModel tableModel,//표 데이터
 	            int teamId) throws SQLException {//팀 번호 (오류는 화면으로 넘김)
 
+	        //텍스트 블록(따옴표 3개): 긴 SQL을 + 없이 여러 줄로 쓰는 문법
 	        String sql = """
 	                SELECT
 	                    users.user_id,
@@ -33,11 +35,11 @@
 
 	        try (PreparedStatement pstmt = conn.prepareStatement(sql)) {//SQL 준비 (자동으로 닫힘)
 
-	            pstmt.setInt(1, teamId);//1번으로 고정(수정필요!!)
+	            pstmt.setInt(1, teamId);//?에 지금 보고 있는 팀 번호 넣기
 
 	            try (ResultSet rs = pstmt.executeQuery()) {//SELECT 실행 (자동으로 닫힘)
 
-	                while (rs.next()) {//결과를 한 줄씩 읽음
+	                while (rs.next()) {//결과가 있는 동안 한 줄씩 반복 (여러 줄이라 if가 아니라 while)
 
 	                    Object[] row = {//한 줄 값을 배열로
 	                        rs.getInt("user_id"),//조회 결과에서 user_id 칸 값
@@ -54,6 +56,8 @@
 	        }
 	    }
 
+    //팀원 등록: ① users에 계정 만들기 → ② 새로 생긴 번호로 team_members에 팀 소속 추가
+    //두 INSERT를 트랜잭션으로 묶어서 하나라도 실패하면 전부 취소 (팀에 안 속한 계정이 남지 않게)
     public static void insertMember(//팀원 등록 메서드
             Connection conn,//DB 연결
             int teamId,//팀 번호
@@ -62,11 +66,13 @@
             String name,//이름
             String role) throws SQLException {//역할 (오류는 화면으로 넘김)
 
+        //① 계정 만드는 SQL
         String userSql = """
                 INSERT INTO users (login_id, password, name, student_no)
                 VALUES (?, ?, ?, ?)
                 """;
 
+        //② 팀 소속 추가하는 SQL
         String memberSql = """
                 INSERT INTO team_members (team_id, user_id, role)
                 VALUES (?, ?, ?)
@@ -86,11 +92,11 @@
                 pstmt.setString(1, loginId);//1번째 ?에 아이디 넣기
                 pstmt.setString(2, password);//2번째 ?에 비밀번호 넣기
                 pstmt.setString(3, name);//3번째 ?에 이름 넣기
-                pstmt.setString(4, loginId);//4번째 ?에 아이디 넣기
+                pstmt.setString(4, loginId);//4번째 ?에 아이디 넣기 (아이디 = 학번이라 학번 칸에도 같이 저장)
 
-                pstmt.executeUpdate();//INSERT/UPDATE/DELETE 실행
+                pstmt.executeUpdate();//users INSERT 실행
 
-                try (ResultSet rs = pstmt.getGeneratedKeys()) {//새 번호 받기 (자동으로 닫힘)
+                try (ResultSet rs = pstmt.getGeneratedKeys()) {//DB가 자동으로 만든 새 회원 번호 받기
                     if (rs.next()) {//결과가 한 줄 있으면
                         userId = rs.getInt(1);//새 회원 번호 저장
                     } else {//위 조건이 아니면
@@ -100,13 +106,13 @@
                 
             }
 
-            try (PreparedStatement pstmt = conn.prepareStatement(memberSql)) {//team_members INSERT 준비 (자동으로 닫힘)
+            try (PreparedStatement pstmt = conn.prepareStatement(memberSql)) {//team_members INSERT 준비 (위에서 받은 새 번호 사용)
 
                 pstmt.setInt(1, teamId);//1번째 ?에 팀 번호 넣기
                 pstmt.setInt(2, userId);//2번째 ?에 사용자 번호 넣기
                 pstmt.setString(3, role);//3번째 ?에 역할 넣기
 
-                pstmt.executeUpdate();//INSERT/UPDATE/DELETE 실행
+                pstmt.executeUpdate();//team_members INSERT 실행
             }
 
             conn.commit();//둘 다 성공 → 진짜 저장
@@ -123,6 +129,7 @@
         }
     }
 
+    //팀원 수정: users의 이름·학번 + team_members의 역할 (등록과 같은 트랜잭션 구조)
     public static void updateMember(//팀원 수정 메서드
             Connection conn,//DB 연결
             int teamId,//팀 번호
@@ -155,7 +162,7 @@
                 pstmt.setString(2, studentNo);//2번째 ?에 학번 넣기
                 pstmt.setInt(3, userId);//3번째 ?에 사용자 번호 넣기
 
-                pstmt.executeUpdate();//INSERT/UPDATE/DELETE 실행
+                pstmt.executeUpdate();//users UPDATE 실행
             }
 
             try (PreparedStatement pstmt = conn.prepareStatement(memberSql)) {//team_members UPDATE 준비 (자동으로 닫힘)
@@ -164,7 +171,7 @@
                 pstmt.setInt(2, teamId);//2번째 ?에 팀 번호 넣기
                 pstmt.setInt(3, userId);//3번째 ?에 사용자 번호 넣기
 
-                pstmt.executeUpdate();//INSERT/UPDATE/DELETE 실행
+                pstmt.executeUpdate();//team_members UPDATE 실행
             }
 
             conn.commit();//둘 다 성공 → 진짜 저장
@@ -181,6 +188,7 @@
         }
     }
 
+ //팀원 삭제: team_members에서 팀 소속만 지움 (계정과 쓴 글은 남음, SQL이 하나라 트랜잭션 없음)
  public static void deleteMember(Connection conn, int teamId, int userId) throws SQLException {//팀 소속 삭제 메서드
 
      String sql = """
@@ -194,7 +202,7 @@
 
          pstmt.setInt(2, userId);//2번째 ?에 사용자 번호 넣기
 
-         pstmt.executeUpdate();//INSERT/UPDATE/DELETE 실행
+         pstmt.executeUpdate();//DELETE 실행
      }
  }
 	}
